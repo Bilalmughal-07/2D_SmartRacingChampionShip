@@ -4,7 +4,7 @@ Smart Racing Championship is a deterministic 2D top-down racing game for Design 
 
 ## Requirements
 
-- Python 3.12+.
+- Python 3.11+ (tested on 3.11.9).
 - `pygame-ce` for the graphical game.
 - `arcade` for the final user-facing application and all five screens.
 - `matplotlib` for experiment charts.

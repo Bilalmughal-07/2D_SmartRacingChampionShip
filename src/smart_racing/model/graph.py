@@ -77,6 +77,8 @@ class Graph:
         self.vertices: dict[int, Vertex] = {v.id: v for v in vertices}
         self.edges: dict[int, Edge] = {e.id: e for e in edges}
         self._adj: dict[int, list[tuple[int, int]]] = {v: [] for v in self.vertices}
+        self._closures: dict[int, set[str]] = {}
+        self._pre_closure_status: dict[int, EdgeStatus] = {}
         for edge in self.edges.values():
             self._add_edge_ref(edge.from_id, edge.to_id, edge.id)
             if not edge.directed:
@@ -102,6 +104,35 @@ class Graph:
         self.edges[edge_id].status = (
             status if isinstance(status, EdgeStatus) else EdgeStatus(status)
         )
+
+    # -- overlapping closures ------------------------------------------------
+    # Several events may close the same road at once (a blockage plus a
+    # shortcut closure).  Each closure is stored under its own ID; the edge is
+    # Blocked while at least one closure is active and returns to the status
+    # it had before the first closure only when the last one is lifted, so
+    # expiring one closure never reopens a road another closure still holds.
+    def add_closure(self, edge_id: int, closure_id: str) -> None:
+        closures = self._closures.setdefault(edge_id, set())
+        if not closures:
+            self._pre_closure_status[edge_id] = self.edges[edge_id].status
+        closures.add(closure_id)
+        self.edges[edge_id].status = EdgeStatus.BLOCKED
+
+    def remove_closure(self, edge_id: int, closure_id: str) -> bool:
+        closures = self._closures.get(edge_id)
+        if not closures or closure_id not in closures:
+            return False
+        closures.discard(closure_id)
+        if not closures:
+            del self._closures[edge_id]
+            self.edges[edge_id].status = self._pre_closure_status.pop(edge_id, EdgeStatus.OPEN)
+        return True
+
+    def has_closure(self, edge_id: int, closure_id: str) -> bool:
+        return closure_id in self._closures.get(edge_id, set())
+
+    def active_closures(self, edge_id: int) -> set[str]:
+        return set(self._closures.get(edge_id, set()))
 
     def add_effect(self, edge_id: int, effect_id: str, values: dict) -> None:
         self.edges[edge_id].effects[effect_id] = dict(values)

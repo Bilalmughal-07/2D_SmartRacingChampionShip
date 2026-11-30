@@ -116,6 +116,11 @@ class RaceEngine:
             ),
         ]
         self._next_event_id = 1
+        # Overlapping fuel-station outages (vertex -> outage IDs) and the
+        # pending expiry event of each boosted nitro pickup (vertex -> event).
+        self._station_outages: dict[int, set[str]] = {}
+        self._nitro_expiry_event: dict[int, int] = {}
+        self.ignored_events: list[str] = []
         self.ai_routes: dict[int, list[int]] = {}
         for racer in self.racers:
             if not racer.is_human:
@@ -131,15 +136,69 @@ class RaceEngine:
         seed = self.track.seed * 1009 + sum(ord(char) for char in str(self.state.race_id))
         rng = random.Random(seed)
         edge_ids = sorted(self.graph.edges)
-        targets = rng.sample(edge_ids, min(4, len(edge_ids)))
+        normal_edges = [e for e in edge_ids if not self.graph.edges[e].is_shortcut] or edge_ids
+        shortcut_edges = [e for e in edge_ids if self.graph.edges[e].is_shortcut]
+        stations = sorted(v.id for v in self.graph.vertices.values() if v.type == VertexType.FUEL_STATION)
+        pickups = sorted(v.id for v in self.graph.vertices.values() if v.type == VertexType.NITRO_PICKUP)
+        # Each event type draws its target from the matching element class:
+        # shortcut events only target designated shortcuts, station events
+        # only fuel stations, nitro boosters only nitro pickup vertices.
         events = [
-            (12.0, 1, EventType.ROAD_BLOCKAGE, targets[0], 12.0, {}),
-            (25.0 + rng.randint(0, 4), 2, EventType.SHORTCUT_TOGGLE, targets[1], 20.0, {}),
-            (38.0 + rng.randint(0, 5), 3, EventType.OIL_SPILL, targets[2], 20.0, {"difficulty_penalty": 2, "time_multiplier": 1.5, "obstacle_penalty": 2}),
-            (55.0 + rng.randint(0, 6), 4, EventType.SPEED_RESTRICTION, targets[3], 15.0, {"speed_cap": 2.5}),
+            (12.0, 1, EventType.ROAD_BLOCKAGE, rng.choice(normal_edges), 12.0, {}),
         ]
+        if shortcut_edges:
+            events.append((25.0 + rng.randint(0, 4), 2, EventType.SHORTCUT_TOGGLE, rng.choice(shortcut_edges), 20.0, {}))
+        events.append((38.0 + rng.randint(0, 5), 3, EventType.OIL_SPILL, rng.choice(edge_ids), 20.0, {"difficulty_penalty": 2, "time_multiplier": 1.5, "obstacle_penalty": 2}))
+        events.append((55.0 + rng.randint(0, 6), 4, EventType.SPEED_RESTRICTION, rng.choice(edge_ids), 15.0, {"speed_cap": 2.5}))
+        if stations:
+            events.append((30.0 + rng.randint(0, 6), 5, EventType.FUEL_STATION, rng.choice(stations), 30.0, {"active": False}))
+        if pickups:
+            events.append((20.0 + rng.randint(0, 6), 6, EventType.NITRO_BOOSTER, rng.choice(pickups), 25.0, {}))
         for trigger, priority, kind, target, duration, payload in events:
             self.schedule_event(kind, trigger, priority, target, duration, payload)
+
+    def cancel_event(self, event_id: int) -> bool:
+        """Cancel a scheduled event (lazy deletion in the scheduler heap)."""
+        return self.scheduler.cancel(event_id)
+
+    _EDGE_EVENTS = {
+        EventType.ROAD_BLOCKAGE,
+        EventType.ROAD_REOPEN,
+        EventType.SHORTCUT_TOGGLE,
+        EventType.OIL_SPILL,
+        EventType.SPEED_RESTRICTION,
+        EventType.EFFECT_EXPIRE,
+    }
+
+    def _validate_event(self, event: Event) -> str | None:
+        """Return why an event cannot be applied now, or None when valid."""
+        target = event.target_id
+        if target is None:
+            return "missing target"
+        if event.type in self._EDGE_EVENTS:
+            if target not in self.graph.edges:
+                return f"edge {target} does not exist"
+            if event.type == EventType.SHORTCUT_TOGGLE and not self.graph.edges[target].is_shortcut:
+                return f"edge {target} is not a designated shortcut"
+            if event.type == EventType.ROAD_REOPEN and not (
+                event.effect_id and self.graph.has_closure(target, event.effect_id)
+            ):
+                return f"edge {target} has no matching closure to clear"
+            if event.type == EventType.EFFECT_EXPIRE and not event.effect_id:
+                return "expiry has no effect ID"
+            return None
+        vertex = self.graph.vertices.get(target)
+        if vertex is None:
+            return f"vertex {target} does not exist"
+        if event.type in (EventType.FUEL_STATION, EventType.FUEL_STATION_RESTORE):
+            if vertex.type != VertexType.FUEL_STATION:
+                return f"vertex {target} is not a fuel station"
+        elif event.type in (EventType.NITRO_BOOSTER, EventType.NITRO_EXPIRE):
+            if vertex.type != VertexType.NITRO_PICKUP:
+                return f"vertex {target} is not a nitro pickup"
+            if event.type == EventType.NITRO_BOOSTER and vertex.active:
+                return f"nitro pickup {target} is already active"
+        return None
 
     def _route_targets(self, checkpoint_index: int = 0) -> list[int]:
         if not self.checkpoint_aware:
@@ -217,36 +276,71 @@ class RaceEngine:
 
     def _apply_event(self, event: Event) -> None:
         target = event.target_id
-        if target is None:
+        problem = self._validate_event(event)
+        if problem is not None:
+            message = f"t={self.state.elapsed:.1f}: ignored {event.type.value} ({problem})"
+            self.ignored_events.append(message)
+            self.state.event_log.append(message)
             return
         label = f"t={self.state.elapsed:.1f}: {event.type.value} target={target}"
         self.state.event_log.append(label)
-        if event.type == EventType.ROAD_BLOCKAGE and target in self.graph.edges:
-            self.graph.set_edge_status(target, EdgeStatus.BLOCKED)
+        if event.type == EventType.ROAD_BLOCKAGE:
+            # Each blockage is its own closure, so two overlapping blockages
+            # (or a blockage plus a closed shortcut) on one edge are
+            # independent; the road reopens only after the last one clears.
+            event.effect_id = event.effect_id or f"block-{event.event_id}"
+            self.graph.add_closure(target, event.effect_id)
             self._schedule_expiry(event, EventType.ROAD_REOPEN)
-        elif event.type == EventType.ROAD_REOPEN and target in self.graph.edges:
-            self.graph.set_edge_status(target, EdgeStatus.OPEN)
-        elif event.type == EventType.SHORTCUT_TOGGLE and target in self.graph.edges:
-            edge = self.graph.edges[target]
-            edge.status = EdgeStatus.BLOCKED if edge.status == EdgeStatus.OPEN else EdgeStatus.OPEN
+        elif event.type == EventType.ROAD_REOPEN:
+            self.graph.remove_closure(target, event.effect_id)
+        elif event.type == EventType.SHORTCUT_TOGGLE:
+            closure_id = f"shortcut-{target}"
+            if self.graph.has_closure(target, closure_id):
+                self.graph.remove_closure(target, closure_id)
+            else:
+                self.graph.add_closure(target, closure_id)
             if event.duration:
                 self._schedule_expiry(event, EventType.SHORTCUT_TOGGLE)
-        elif (
-            event.type in (EventType.OIL_SPILL, EventType.SPEED_RESTRICTION)
-            and target in self.graph.edges
-        ):
+        elif event.type in (EventType.OIL_SPILL, EventType.SPEED_RESTRICTION):
             effect_id = event.effect_id or f"event-{event.event_id}"
             event.effect_id = effect_id
             self.graph.add_effect(target, effect_id, event.payload or {})
             self._schedule_expiry(event, EventType.EFFECT_EXPIRE)
-        elif (
-            event.type == EventType.EFFECT_EXPIRE and target in self.graph.edges and event.effect_id
-        ):
+        elif event.type == EventType.EFFECT_EXPIRE:
             self.graph.remove_effect(target, event.effect_id)
+        elif event.type == EventType.FUEL_STATION:
+            # payload {"active": False} = outage (temporary, restored on
+            # expiry); {"active": True} = cancel all outages immediately.
+            if (event.payload or {}).get("active", False):
+                self._station_outages.pop(target, None)
+                self.graph.activate_vertex(target, True)
+            else:
+                event.effect_id = event.effect_id or f"outage-{event.event_id}"
+                self._station_outages.setdefault(target, set()).add(event.effect_id)
+                self.graph.activate_vertex(target, False)
+                self._schedule_expiry(event, EventType.FUEL_STATION_RESTORE)
+        elif event.type == EventType.FUEL_STATION_RESTORE:
+            outages = self._station_outages.get(target, set())
+            outages.discard(event.effect_id)
+            if not outages:
+                self._station_outages.pop(target, None)
+                self.graph.activate_vertex(target, True)
+        elif event.type == EventType.NITRO_BOOSTER:
+            self.graph.activate_vertex(target, True)
+            previous = self._nitro_expiry_event.pop(target, None)
+            if previous is not None:
+                self.cancel_event(previous)
+            expiry_id = self._schedule_expiry(event, EventType.NITRO_EXPIRE)
+            if expiry_id is not None:
+                self._nitro_expiry_event[target] = expiry_id
+        elif event.type == EventType.NITRO_EXPIRE:
+            if self._nitro_expiry_event.get(target) == event.event_id:
+                del self._nitro_expiry_event[target]
+                self.graph.activate_vertex(target, False)
 
-    def _schedule_expiry(self, original: Event, expiry_type: EventType):
+    def _schedule_expiry(self, original: Event, expiry_type: EventType) -> int | None:
         if original.duration <= 0:
-            return
+            return None
         expiry = Event(
             self._next_event_id,
             expiry_type,
@@ -260,6 +354,7 @@ class RaceEngine:
         )
         self._next_event_id += 1
         self.scheduler.schedule(expiry)
+        return expiry.event_id
 
     def _consume_vertex_actions(self, racer: Racer):
         vertex = self.graph.vertices[racer.current_vertex]
@@ -282,6 +377,11 @@ class RaceEngine:
             racer.nitro_charges += 1
             vertex.active = False
             racer.decision_log.append("nitro_pickup")
+            # A boosted pickup that is collected no longer needs its timed
+            # expiry: cancel it (lazy deletion) so it is skipped at the top.
+            pending = self._nitro_expiry_event.pop(vertex.id, None)
+            if pending is not None:
+                self.cancel_event(pending)
         if (
             self.checkpoint_aware
             and

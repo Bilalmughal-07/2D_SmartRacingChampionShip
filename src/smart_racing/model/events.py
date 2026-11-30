@@ -13,6 +13,8 @@ class EventType(str, Enum):
     FUEL_STATION = "fuel_station"
     NITRO_BOOSTER = "nitro_booster"
     EFFECT_EXPIRE = "effect_expire"
+    FUEL_STATION_RESTORE = "fuel_station_restore"
+    NITRO_EXPIRE = "nitro_expire"
 
 
 @dataclass

@@ -120,6 +120,15 @@ Status: `COMPLETE` for the expanded gameplay/UI and release gates in the current
 - Removed planned and rerouted path strokes from the large race map. Planned blue and recalculated white guidance now render only on the minimap, while the large view remains focused on asphalt, intersections, events, and cars.
 - Inspected the updated 1280×720 Racing smoke frame and verified the large map has no route overlay while the minimap retains the guidance legend; the selected-edge boundary is rendered by the same live race surface.
 
+## Algorithm, event and compatibility fixes (2026-12-01)
+
+- Python 3.11 compatibility: removed the only 3.12-only nested-quote f-string (`arcade_ui/app.py`); `requires-python` is now `>=3.11`. The full suite, including the Arcade frontend tests, runs on 3.11.9.
+- Own binary heap (`algorithms/heap.py`, no `heapq`): O(n) heapify, sift-up/sift-down, operation and comparison counters. Used by Heap Sort (in-place max-heap), top-k (size-k max-heap, O(n log k)), the event scheduler, Dijkstra and A*.
+- Quick Sort: median-of-three pivot, three-way partition for duplicate keys, recursion only on the smaller side (O(log n) stack). Sorted/reverse inputs of 5000 records no longer hit the recursion limit.
+- DFS: dead ends now follow the assignment definition (non-mandatory vertex from which the finish cannot be reached without reversing) via branch pruning plus a reverse-reachability DFS; it also reports weakly connected components. On all three circuits the detected dead ends equal the designated DeadEnd vertices. The Explorer summary uses the same function.
+- Events: overlapping closures are stored per closure ID, so expiring one blockage never reopens a road another closure still holds; shortcut events target designated shortcuts only; fuel-station outages and nitro boosters are handled with their own restore/expiry events; every event is validated (target exists, correct element type, valid in the current state) and invalid events are logged rather than silently dropped; collecting a boosted nitro pickup cancels its pending expiry through lazy deletion.
+- Verification: 77 tests passed (14 new in `tests/unit/test_heap_dfs_events_fixes.py`), Ruff clean, all three circuits validate and complete with four finishers.
+
 ## External inputs still required
 
 - Actual registration numbers, section, and group names.

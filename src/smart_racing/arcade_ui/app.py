@@ -9,6 +9,7 @@ from typing import Callable
 import arcade
 from arcade.gui import UIFlatButton, UIManager, UISlider
 
+from smart_racing.algorithms.dfs import find_dead_ends
 from smart_racing.arcade_ui.audio import AudioManager
 from smart_racing.arcade_ui.session import GameSession
 from smart_racing.arcade_ui.theme import (
@@ -1592,7 +1593,10 @@ class TrackExplorerView(ArcadeView):
                 continue
             reachable.add(current)
             todo.extend(target for target, _ in self.graph.neighbors(current))
-        dead_ends = sum(1 for vertex in self.graph.vertices.values() if vertex.type == VertexType.DEAD_END)
+        # Same DFS dead-end analysis as the Algorithm Lab: structural branches
+        # that force a reversal, not just vertices labelled DeadEnd.
+        mandatory = {self.track.start_id, self.track.finish_id, *self.track.checkpoint_ids}
+        dead_ends = len(find_dead_ends(self.graph, mandatory, self.track.finish_id))
         cycle = False
         visited, stack = set(), set()
 
@@ -2022,7 +2026,7 @@ class TrackExplorerView(ArcadeView):
                 (f"Distance: {metrics.get('distance', 0):.1f}", WHITE, False),
                 (f"Travel time: {metrics.get('travel_time', 0):.1f}s", WHITE, False),
                 (f"Fuel demand: {metrics.get('fuel', 0):.1f}", WHITE, False),
-                (f"Weighted cost: {'Not optimized (BFS/DFS)' if self.algorithm in {'BFS', 'DFS'} else f'{metrics.get('weighted_cost', 0):.3f}'}", CYAN, False),
+                ("Weighted cost: " + ("Not optimized (BFS/DFS)" if self.algorithm in {"BFS", "DFS"} else f"{metrics.get('weighted_cost', 0):.3f}"), CYAN, False),
                 (f"Risk/difficulty: {metrics.get('risk', 0):.1f}", MUTED, False),
                 (f"Visited: {getattr(counters, 'visited_vertices', 0)}  Expanded: {getattr(counters, 'expanded_vertices', 0)}", MUTED, False),
                 (f"Edges examined: {getattr(counters, 'examined_edges', 0)}  Relaxed: {getattr(counters, 'relaxed_edges', 0)}", MUTED, False),
