@@ -61,6 +61,55 @@ def _ensure_phase_views() -> None:
     ArcadeRacingView, AlgorithmLabView, ChampionshipDashboardView = _Race, _Lab, _Dashboard
 
 
+MIN_WINDOW_SIZE = (1100, 640)
+# Window chrome reserved when fitting a normal (non-maximised) window to the
+# usable desktop area: title bar plus borders, in logical pixels.
+_CHROME_W, _CHROME_H = 16, 40
+
+
+def available_desktop_size() -> tuple[int, int] | None:
+    """Usable desktop area (taskbar excluded) in Arcade's logical pixels.
+
+    Arcade/pyglet window sizes are logical: on a 150 % display a 1600x900
+    window occupies 2400x1350 physical pixels. The work area is physical, so
+    it is divided by the monitor scale. Returns None when it cannot be read.
+    """
+    try:
+        import pyglet
+
+        screen = pyglet.display.get_display().get_default_screen()
+        scale = float(screen.get_scale()) if hasattr(screen, "get_scale") else 1.0
+        width, height = screen.width, screen.height
+        try:  # Windows: exclude the taskbar via SPI_GETWORKAREA.
+            import ctypes
+            from ctypes import wintypes
+
+            rect = wintypes.RECT()
+            if ctypes.windll.user32.SystemParametersInfoW(0x30, 0, ctypes.byref(rect), 0):
+                width, height = rect.right - rect.left, rect.bottom - rect.top
+        except (AttributeError, OSError):
+            height -= int(48 * scale)  # typical taskbar on other platforms
+        return int(width / max(scale, 0.5)), int(height / max(scale, 0.5))
+    except Exception:
+        return None
+
+
+def fit_window_size(requested: tuple[int, int], desktop: tuple[int, int] | None) -> tuple[tuple[int, int], bool]:
+    """Clamp a requested window size to the desktop.
+
+    Returns ``((width, height), maximise)``. ``maximise`` is True when the
+    requested size does not fit, so the window should fill the work area
+    instead of hanging off-screen.
+    """
+    width, height = requested
+    if desktop is None:
+        return (width, height), False
+    max_w, max_h = desktop[0] - _CHROME_W, desktop[1] - _CHROME_H
+    if width <= max_w and height <= max_h:
+        return (width, height), False
+    return (max(MIN_WINDOW_SIZE[0], min(width, max_w)), max(MIN_WINDOW_SIZE[1], min(height, max_h))), True
+
+
 class ArcadeApp(arcade.Window):
     """Arcade application shell for Phase 1, backed by the existing services."""
 
@@ -74,10 +123,16 @@ class ArcadeApp(arcade.Window):
     ):
         _ensure_phase_views()
         session = GameSession.create(tracks)
-        window_width, window_height = size or (
-            int(session.settings["width"]),
-            int(session.settings["height"]),
-        )
+        maximise = False
+        if size is not None:
+            window_width, window_height = size
+        else:
+            # Saved sizes (default 1600x900) can exceed small or high-DPI
+            # screens, e.g. 1920x1200 at 150 % is only 1280x752 logical.
+            (window_width, window_height), maximise = fit_window_size(
+                (int(session.settings["width"]), int(session.settings["height"])),
+                available_desktop_size(),
+            )
         super().__init__(
             width=window_width,
             height=window_height,
@@ -90,6 +145,9 @@ class ArcadeApp(arcade.Window):
             vsync=True,
             center_window=True,
         )
+        self.set_minimum_size(*MIN_WINDOW_SIZE)
+        if maximise and not self.fullscreen:
+            self.maximize()
         self.session = session
         self.audio = AudioManager(session)
         self.smoke_path = Path(smoke_path) if smoke_path else None
@@ -154,6 +212,12 @@ class ArcadeView(arcade.View):
 
     def on_hide_view(self):
         self.ui.disable()
+
+    def on_resize(self, width: int, height: int):
+        # Every screen re-lays out its controls for the new window size;
+        # views with their own handler still call this via super().
+        super().on_resize(width, height)
+        self.rebuild_ui()
 
     def clear_ui(self) -> None:
         self.ui.clear()

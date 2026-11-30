@@ -432,9 +432,13 @@ class AlgorithmLabView(ArcadeView):
         self.draw_panel(left, bottom, width, height, 246)
         _text("ALGORITHMS", left + 12, bottom + height - 28, 12, WHITE, bold=True)
         _text(self.category.upper(), left + 12, bottom + height - 46, 9, CYAN)
-        _text("INPUTS", left + 12, bottom + 178, 10, MUTED, bold=True)
-        for index, line in enumerate((f"Circuit: {self.track.id}", f"Preset: {self.preset.title()}")):
-            _text(line, left + 12, bottom + 158 - index * 18, 10, WHITE)
+        # The inputs block sits between the algorithm buttons and the
+        # SOURCE/TARGET buttons; skip it when a short window leaves no room.
+        lowest_algorithm = bottom + height - 108 - (len(self.category_algorithms) - 1) * 38
+        if lowest_algorithm - (bottom + 178) >= 20:
+            _text("INPUTS", left + 12, bottom + 178, 10, MUTED, bold=True)
+            for index, line in enumerate((f"Circuit: {self.track.id}", f"Preset: {self.preset.title()}")):
+                _text(line, left + 12, bottom + 158 - index * 18, 10, WHITE)
         if self.error:
             _text(self.error, left + 12, bottom + 18, 9, CORAL, width=width - 24)
 
@@ -620,7 +624,9 @@ class AlgorithmLabView(ArcadeView):
         _text("LIVE INSPECTOR", left + 14, bottom + height - 28, 15, WHITE, bold=True)
         _text(self.algorithm_name, left + 14, bottom + height - 50, 11, CYAN)
         _text("DATA STRUCTURE", left + 14, bottom + height - 84, 10, MUTED, bold=True)
-        for index, line in enumerate(self._structure_lines(self._current_state())[:6]):
+        # Only as many data-structure lines as fit above the COUNTERS block.
+        fit = max(1, min(6, int((height - 105 - 262) / 18) + 1))
+        for index, line in enumerate(self._structure_lines(self._current_state())[:fit]):
             _text(line, left + 14, bottom + height - 105 - index * 18, 10, WHITE, width=width - 28)
         _text("COUNTERS", left + 14, bottom + 240, 10, MUTED, bold=True)
         counters = self._current_counters()

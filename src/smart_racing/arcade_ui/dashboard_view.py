@@ -131,7 +131,9 @@ class ChampionshipDashboardView(ArcadeView):
         width, height = self.window.width, self.window.height
         draw_backdrop(width, height)
         draw_header_bar(width, height)
-        _text("CHAMPIONSHIP DASHBOARD", width - 20, height - 30, 24, WHITE, anchor_x="right", anchor_y="center", bold=True)
+        # Shrink the title so it never runs into the toolbar (which ends ~770 px).
+        title_size = max(12, min(24, int((width - 20 - 785) / 18)))
+        _text("CHAMPIONSHIP DASHBOARD", width - 20, height - 30, title_size, WHITE, anchor_x="right", anchor_y="center", bold=True)
         _text("PLAN  →  RACE  →  REVIEW", width - 20, height - 57, 11, CYAN, anchor_x="right", anchor_y="center")
         self.draw_content()
         self.ui.draw()

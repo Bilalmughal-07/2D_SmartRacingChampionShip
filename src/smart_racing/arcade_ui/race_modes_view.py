@@ -103,11 +103,24 @@ class QuickRaceSetupView(_TrackPreviewMixin, ArcadeView):
         self.add_button("PLAN ROUTE", width - 286, 88, 258, 44, self.start_race, EMERALD, NAVY, EMERALD)
         panel_left = max(520, width * 0.48)
         panel_width = width - panel_left - 26
-        option_y = 315 if height <= 760 else max(330, int(height * 0.38))
-        self.add_button(f"LAPS  {self.laps}", panel_left + 18, option_y, panel_width - 36, 38, self.cycle_laps, NAVY, WHITE, CYAN)
-        self.add_button(f"AI  {self.ai_difficulty.upper()}", panel_left + 18, option_y - 50, panel_width - 36, 38, self.cycle_ai, NAVY, WHITE, CYAN)
-        self.add_button(f"ROAD EVENTS  {'ON' if self.events_enabled else 'OFF'}", panel_left + 18, option_y - 100, panel_width - 36, 38, self.toggle_events, AMBER if self.events_enabled else NAVY, NAVY if self.events_enabled else WHITE, AMBER)
-        self.add_button(f"ROUTING  {self.routing.upper()}", panel_left + 18, option_y - 150, panel_width - 36, 38, self.cycle_routing, NAVY, WHITE, PURPLE)
+        options = (
+            (f"LAPS  {self.laps}", self.cycle_laps, NAVY, WHITE, CYAN),
+            (f"AI  {self.ai_difficulty.upper()}", self.cycle_ai, NAVY, WHITE, CYAN),
+            (f"ROAD EVENTS  {'ON' if self.events_enabled else 'OFF'}", self.toggle_events, AMBER if self.events_enabled else NAVY, NAVY if self.events_enabled else WHITE, AMBER),
+            (f"ROUTING  {self.routing.upper()}", self.cycle_routing, NAVY, WHITE, PURPLE),
+        )
+        # The option buttons must sit below the four info rows of the panel
+        # (panel top = height - 140; rows end ~190 px lower). Short windows
+        # use a 2x2 grid so nothing overlaps the rows or leaves the panel.
+        first_y = min(315 if height <= 760 else max(330, int(height * 0.38)), height - 140 - 244)
+        if first_y - 150 >= 162:
+            for index, (label, callback, fill, text, border) in enumerate(options):
+                self.add_button(label, panel_left + 18, first_y - index * 50, panel_width - 36, 38, callback, fill, text, border)
+        else:
+            half = (panel_width - 46) / 2
+            for index, (label, callback, fill, text, border) in enumerate(options):
+                column, row = index % 2, index // 2
+                self.add_button(label, panel_left + 18 + column * (half + 10), first_y - row * 50, half, 38, callback, fill, text, border)
 
     def change_track(self, direction: int) -> None:
         self.track_index = (self.track_index + direction) % len(self.session.tracks)
@@ -280,7 +293,7 @@ class RaceResultsView(ArcadeView):
         draw_header_bar(width, height)
         title = "CHAMPIONSHIP FINAL" if self.final else "CHAMPIONSHIP ROUND RESULTS" if self.championship else "QUICK RACE RESULTS"
         _text(title, width / 2, height - 28, 22, WHITE, anchor_x="center", anchor_y="center", bold=True)
-        _text(self.status.upper(), width / 2, height - 54, 10, EMERALD if self.final else CYAN, anchor_x="center")
+        _text(self.status.upper(), width / 2, height - 60, 10, EMERALD if self.final else CYAN, anchor_y="center", anchor_x="center")
         panel_width = min(1140, width - 80)
         left, bottom = (width - panel_width) / 2, 96
         self.draw_panel(left, bottom, panel_width, height - 206, 248)

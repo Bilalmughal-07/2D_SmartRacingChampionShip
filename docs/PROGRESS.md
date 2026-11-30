@@ -137,6 +137,13 @@ Status: `COMPLETE` for the expanded gameplay/UI and release gates in the current
 - Dashboard: centred 2-1-3 podium with medal colours, striped leaderboard rows. Main menu: title glow, centre-column fade, footer no longer shows a development phase label.
 - Verification: 77 tests passed, Ruff clean, every Arcade screen and the Settings/How-to-Play dialogs re-rendered and inspected; refreshed screenshots in `docs/screenshots/` (rendered at 150 % display scaling).
 
+## Window fits the screen on small / high-DPI displays (2026-12-01)
+
+- Problem: the saved default window (1600x900 logical) is larger than a 1920x1200 display at 150 % scaling (1280x752 logical work area), so content was pushed off-screen.
+- Launch now reads the monitor work area (taskbar excluded) and scale, clamps the window to it and maximises when the saved size does not fit; explicit `--width/--height` smoke sizes are still honoured. Minimum window size is 1100x640.
+- Every Arcade screen now re-lays out on resize (base-view handler). Fixed overlaps found at 1100x640: dashboard title vs toolbar (title auto-shrinks), Algorithm Lab inspector/inputs (lines shown only when they fit), Quick Race options (2x2 grid on short windows), results subtitle.
+- Verification: measured the real maximised client area (1280x729) on the 150 % display, rendered every screen there and at 1100x640; 80 tests passed (3 new in `tests/unit/test_window_fit.py`), Ruff clean.
+
 ## External inputs still required
 
 - Actual registration numbers, section, and group names.
