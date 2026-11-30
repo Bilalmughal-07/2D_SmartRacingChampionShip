@@ -16,12 +16,15 @@ from smart_racing.arcade_ui.app import (
     ArcadeView,
     _text,
 )
+from smart_racing.arcade_ui.theme import draw_backdrop, draw_header_bar
 from smart_racing.model.graph import EdgeStatus, VertexType
 
 
 class _TrackPreviewMixin:
-    def draw_track_preview(self, track, left: float, bottom: float, width: float, height: float) -> None:
+    def draw_track_preview(self, track, left: float, bottom: float, width: float, height: float, pad_top: float = 0, pad_bottom: float = 0) -> None:
         self.draw_panel(left, bottom, width, height, 248)
+        # Reserve bands for a caption above and a description below the graph.
+        bottom, height = bottom + pad_bottom, height - pad_top - pad_bottom
         graph = track.graph()
         vertices = list(graph.vertices.values())
         xmin, xmax = min(v.x for v in vertices), max(v.x for v in vertices)
@@ -150,13 +153,12 @@ class QuickRaceSetupView(_TrackPreviewMixin, ArcadeView):
 
     def draw_content(self) -> None:
         width, height = self.window.width, self.window.height
-        arcade.draw_lbwh_rectangle_filled(0, 0, width, height, NAVY)
-        arcade.draw_lbwh_rectangle_filled(0, height - 74, width, 74, (14, 27, 46))
-        arcade.draw_line(0, height - 74, width, height - 74, EMERALD, 2)
-        _text("QUICK RACE", 280, height - 31, 25, WHITE, bold=True)
-        _text("STANDALONE SETUP  ·  REAL RACE ENGINE  ·  NO CHAMPIONSHIP POINTS", 280, height - 56, 11, EMERALD)
+        draw_backdrop(width, height)
+        draw_header_bar(width, height)
+        _text("QUICK RACE", 280, height - 28, 22, WHITE, anchor_y="center", bold=True)
+        _text("STANDALONE SETUP  ·  REAL RACE ENGINE  ·  NO CHAMPIONSHIP POINTS", 280, height - 54, 10, EMERALD, anchor_y="center")
         map_left, map_bottom, map_width, map_height = 26, 150, max(460, width * 0.43), height - 290
-        self.draw_track_preview(self.track, map_left, map_bottom, map_width, map_height)
+        self.draw_track_preview(self.track, map_left, map_bottom, map_width, map_height, pad_top=48, pad_bottom=52)
         _text(self.track.name, map_left + 20, map_bottom + map_height - 30, 20, WHITE, bold=True)
         for line_index, line in enumerate(textwrap.wrap(self.track.description, width=66)[:2]):
             _text(line, map_left + 20, map_bottom + 38 - line_index * 16, 10, MUTED)
@@ -183,7 +185,7 @@ class QuickRaceSetupView(_TrackPreviewMixin, ArcadeView):
             _text("Use W/Up to accelerate, A/D to select a junction, Enter to confirm.", panel_left + 24, panel_bottom + 78, 11, WHITE, width=panel_width - 48)
             _text("Space activates nitro, Shift activates sprint, R requests a station refuel.", panel_left + 24, panel_bottom + 52, 11, WHITE, width=panel_width - 48)
             _text("Fuel, checkpoints, road events, AI and the final ranking come from the live engine.", panel_left + 24, panel_bottom + 26, 11, MUTED, width=panel_width - 48)
-        _text(self.status, 28, 112, 11, MUTED, width=width - 56)
+        _text(self.status, 28, 60, 11, MUTED, width=width - 56)
 
     def on_draw(self):
         self.clear()
@@ -274,12 +276,11 @@ class RaceResultsView(ArcadeView):
 
     def draw_content(self) -> None:
         width, height = self.window.width, self.window.height
-        arcade.draw_lbwh_rectangle_filled(0, 0, width, height, NAVY)
-        arcade.draw_lbwh_rectangle_filled(0, height - 74, width, 74, (14, 27, 46))
-        arcade.draw_line(0, height - 74, width, height - 74, CYAN, 2)
+        draw_backdrop(width, height)
+        draw_header_bar(width, height)
         title = "CHAMPIONSHIP FINAL" if self.final else "CHAMPIONSHIP ROUND RESULTS" if self.championship else "QUICK RACE RESULTS"
-        _text(title, width / 2, height - 31, 25, WHITE, anchor_x="center", bold=True)
-        _text(self.status.upper(), width / 2, height - 56, 11, EMERALD if self.final else CYAN, anchor_x="center")
+        _text(title, width / 2, height - 28, 22, WHITE, anchor_x="center", anchor_y="center", bold=True)
+        _text(self.status.upper(), width / 2, height - 54, 10, EMERALD if self.final else CYAN, anchor_x="center")
         panel_width = min(1140, width - 80)
         left, bottom = (width - panel_width) / 2, 96
         self.draw_panel(left, bottom, panel_width, height - 206, 248)

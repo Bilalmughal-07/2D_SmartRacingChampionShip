@@ -19,6 +19,15 @@ from smart_racing.arcade_ui.app import (
     _clamp,
     _text,
 )
+from smart_racing.arcade_ui.theme import (
+    BORDER,
+    FONT,
+    MAP_SURFACE,
+    MAP_SURFACE_DEFAULT,
+    draw_backdrop,
+    draw_backdrop_region,
+    draw_header_bar,
+)
 from smart_racing.config import DEFAULT_CONFIG
 from smart_racing.model.graph import EdgeStatus, VertexType
 from smart_racing.services.race_engine import RaceEngine
@@ -280,9 +289,22 @@ class ArcadeRacingView(ArcadeView):
         return left + width / 2 + (x - center[0]) * scale, bottom + height / 2 + (y - center[1]) * scale
 
     def draw_world(self):
+        # A zoomed camera can draw roads beyond the map rectangle; repaint the
+        # backdrop around the map so the world never spills over the header,
+        # margins or side panel (those are drawn afterwards).
+        self._draw_world_contents()
+        left, bottom, width, height = self.map_rect
+        win_w, win_h = self.window.width, self.window.height
+        draw_backdrop_region(0, 0, win_w, bottom)
+        draw_backdrop_region(0, bottom + height, win_w, win_h - bottom - height)
+        draw_backdrop_region(0, bottom, left, height)
+        draw_backdrop_region(left + width, bottom, win_w - left - width, height)
+        arcade.draw_lbwh_rectangle_outline(left, bottom, width, height, BORDER, 1)
+
+    def _draw_world_contents(self):
         left, bottom, width, height = self.map_rect
         self.draw_panel(left, bottom, width, height, 248)
-        theme = {"emerald": (22, 78, 57), "canyon": (111, 69, 39), "metro": (30, 44, 78)}.get(self.track.theme, (30, 44, 60))
+        theme = MAP_SURFACE.get(self.track.theme, MAP_SURFACE_DEFAULT)
         arcade.draw_lbwh_rectangle_filled(left + 1, bottom + 1, width - 2, height - 2, (*theme, 255))
         for edge in self.engine.graph.edges.values():
             source = self.engine.graph.vertices[edge.from_id]
@@ -422,7 +444,7 @@ class ArcadeRacingView(ArcadeView):
             arcade.draw_circle_outline(x, y, radius, CORAL, 3)
         if vertex.id == self.engine._player().current_vertex if self.engine._player() else False:
             arcade.draw_circle_outline(x, y, radius + 7, WHITE, 2)
-        arcade.draw_text(label, x, y + radius + 3, WHITE, font_size=9 if len(label) < 5 else 7, anchor_x="center", font_name=("Aptos Display", "Arial"), bold=True)
+        arcade.draw_text(label, x, y + radius + 3, WHITE, font_size=9 if len(label) < 5 else 7, anchor_x="center", font_name=FONT, bold=True)
 
     def _draw_car(self, racer):
         x, y = self.world_to_screen(*self._racer_position(racer))
@@ -490,9 +512,10 @@ class ArcadeRacingView(ArcadeView):
     def draw_side_panel(self):
         left, bottom, width, height = self.side_rect
         self.draw_panel(left, bottom, width, height, 246)
-        _text("RACING SCREEN", left + 14, bottom + height - 30, 18, WHITE, bold=True)
-        _text(self.track.name, left + 14, bottom + height - 54, 12, CYAN)
-        _text(f"CAMERA  {self.camera_mode}", left + 14, bottom + height - 80, 11, MUTED)
+        # The header already shows the screen title and circuit name, so the
+        # panel starts directly with the live HUD values.
+        _text("LIVE TELEMETRY", left + 14, bottom + height - 28, 13, WHITE, bold=True)
+        _text(f"CAMERA  {self.camera_mode}", left + width - 14, bottom + height - 28, 10, MUTED, anchor_x="right")
         player = self.engine._player()
         if player:
             lines = [
@@ -505,14 +528,14 @@ class ArcadeRacingView(ArcadeView):
             ]
             for index, line in enumerate(lines):
                 color = EMERALD if index in (0, 1) else WHITE
-                _text(line, left + 14, bottom + height - 122 - index * 24, 13, color, bold=index < 2)
+                _text(line, left + 14, bottom + height - 62 - index * 24, 13, color, bold=index < 2)
             selected = player.selected_exit
             options = self.engine.available_player_exits()
-            _text(f"EXITS {options}  SELECTED {selected if selected is not None else 'AUTO'}", left + 14, bottom + height - 280, 10, AMBER if selected is not None else MUTED)
+            _text(f"EXITS {options}  SELECTED {selected if selected is not None else 'AUTO'}", left + 14, bottom + height - 212, 10, AMBER if selected is not None else MUTED)
             _text(
                 "ROUTE  REROUTED / WHITE" if self.engine.player_deviated else "ROUTE  PLANNED / BLUE",
                 left + 14,
-                bottom + height - 300,
+                bottom + height - 232,
                 10,
                 WHITE if self.engine.player_deviated else CYAN,
             )
@@ -522,9 +545,12 @@ class ArcadeRacingView(ArcadeView):
         _text("W/UP speed   S/DOWN brake", left + 14, bottom + 172, 10, MUTED)
         _text("A/D fork   ENTER confirm   SPACE nitro", left + 14, bottom + 153, 10, MUTED)
         _text("SHIFT sprint   R refuel   C camera   P pause", left + 14, bottom + 134, 10, MUTED)
-        _text("EVENT FEED", left + 14, bottom + 318, 12, WHITE, bold=True)
-        for index, event in enumerate(self.engine.state.event_log[-4:]):
-            _text(event.replace("target=", "edge ")[:36], left + 14, bottom + 294 - index * 18, 10, CORAL if "block" in event else MUTED)
+        feed_top = bottom + height - 266
+        _text("EVENT FEED", left + 14, feed_top, 12, WHITE, bold=True)
+        room = max(0, min(4, int((feed_top - 24 - (bottom + 222)) / 18) + 1))
+        recent = self.engine.state.event_log[-room:] if room else []
+        for index, event in enumerate(recent):
+            _text(event.replace("target=", "edge ")[:36], left + 14, feed_top - 24 - index * 18, 10, CORAL if ("block" in event or "ignored" in event) else MUTED)
         if self.results:
             arcade.draw_lbwh_rectangle_filled(left + 10, bottom + 225, width - 20, 105, (5, 18, 28, 240))
             _text("RACE FINISHED", left + width / 2, bottom + 304, 18, EMERALD, anchor_x="center", bold=True)
@@ -534,12 +560,11 @@ class ArcadeRacingView(ArcadeView):
     def on_draw(self):
         self.clear()
         width, height = self.window.width, self.window.height
-        arcade.draw_lbwh_rectangle_filled(0, 0, width, height, NAVY)
-        arcade.draw_lbwh_rectangle_filled(0, height - 74, width, 74, (14, 27, 46))
-        arcade.draw_line(0, height - 74, width, height - 74, CYAN, 2)
+        draw_backdrop(width, height)
+        self.draw_world()
+        draw_header_bar(width, height)
         _text("RACING SCREEN", width - 20, height - 30, 24, WHITE, anchor_x="right", anchor_y="center", bold=True)
         _text(f"{self.track.name}  |  {self.session.mode.upper()}", width - 20, height - 57, 11, CYAN, anchor_x="right", anchor_y="center")
-        self.draw_world()
         self.draw_minimap()
         self.draw_side_panel()
         self.ui.draw()

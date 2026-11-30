@@ -14,6 +14,7 @@ from smart_racing.arcade_ui.app import (
     ArcadeView,
     _text,
 )
+from smart_racing.arcade_ui.theme import BORDER, RAISED, draw_backdrop, draw_header_bar
 from smart_racing.model.race import ChampionshipEntry
 from smart_racing.services.scoring import rank_entries, top_k_entries
 
@@ -128,9 +129,8 @@ class ChampionshipDashboardView(ArcadeView):
     def on_draw(self):
         self.clear()
         width, height = self.window.width, self.window.height
-        arcade.draw_lbwh_rectangle_filled(0, 0, width, height, NAVY)
-        arcade.draw_lbwh_rectangle_filled(0, height - 74, width, 74, (14, 27, 46))
-        arcade.draw_line(0, height - 74, width, height - 74, CYAN, 2)
+        draw_backdrop(width, height)
+        draw_header_bar(width, height)
         _text("CHAMPIONSHIP DASHBOARD", width - 20, height - 30, 24, WHITE, anchor_x="right", anchor_y="center", bold=True)
         _text("PLAN  →  RACE  →  REVIEW", width - 20, height - 57, 11, CYAN, anchor_x="right", anchor_y="center")
         self.draw_content()
@@ -143,23 +143,37 @@ class ChampionshipDashboardView(ArcadeView):
         ranked = rank_entries(self.entries, self.sort_method)
         leaders = top_k_entries(self.entries, self.top_k)
         left, bottom = 26, 90
-        self.draw_panel(left, bottom, width * 0.38, height - 210, 246)
-        self.draw_panel(width * 0.41, bottom, width * 0.56, height - 210, 246)
+        self.draw_panel(left, bottom, width * 0.38, height - 210, 246, AMBER)
+        self.draw_panel(width * 0.41, bottom, width * 0.56, height - 210, 246, CYAN)
         _text("PODIUM", left + 22, height - 148, 18, WHITE, bold=True)
         if ranked:
-            podium_x = [left + 55, left + 145, left + 235, left + 325]
-            # The first-place column is intentionally tallest; each later
-            # position is shorter while all four share the same baseline.
-            podium_y = [height - 270, height - 330, height - 390, height - 450]
-            colors = [AMBER, (180, 194, 210), (180, 122, 67), PURPLE]
-            for index, entry in enumerate(ranked[:self.top_k]):
-                x = podium_x[index]
-                y = podium_y[index]
-                arcade.draw_lbwh_rectangle_filled(x - 42, bottom + 90, 84, y - bottom - 90, (*colors[index], 150))
-                arcade.draw_circle_filled(x, y, 24, colors[index])
-                _text(str(index + 1), x, y - 7, 18, NAVY, anchor_x="center", bold=True)
-                _text(entry.name, x, y - 42, 12, WHITE, anchor_x="center", bold=True)
-                _text(f"{entry.total_points} pts", x, y - 60, 10, MUTED, anchor_x="center")
+            # Classic podium layout: 2nd | 1st | 3rd (| 4th), centred in the
+            # panel, with first place tallest. Medal colours are gold, silver
+            # and bronze; the optional fourth slot uses the violet accent.
+            panel_width = width * 0.38
+            shown = ranked[: self.top_k]
+            order = [1, 0, 2, 3][: len(shown)]
+            slot_w = min(110, (panel_width - 60) / max(1, len(order)))
+            start_x = left + panel_width / 2 - slot_w * len(order) / 2
+            base_y = bottom + 96
+            max_h = max(120, height - 300 - base_y)
+            heights = [1.0, 0.78, 0.62, 0.48]
+            medals = [AMBER, (203, 213, 225), (217, 140, 82), PURPLE]
+            for slot, rank in enumerate(order):
+                entry = shown[rank]
+                x = start_x + slot * slot_w + slot_w / 2
+                bar_h = max_h * heights[rank]
+                color = medals[rank]
+                arcade.draw_lbwh_rectangle_filled(x - slot_w / 2 + 6, base_y, slot_w - 12, bar_h, (*color, 46))
+                arcade.draw_lbwh_rectangle_filled(x - slot_w / 2 + 6, base_y + bar_h - 4, slot_w - 12, 4, color)
+                arcade.draw_lbwh_rectangle_outline(x - slot_w / 2 + 6, base_y, slot_w - 12, bar_h, (*color, 120), 1)
+                top = base_y + bar_h
+                arcade.draw_circle_filled(x, top + 30, 22, color)
+                arcade.draw_circle_outline(x, top + 30, 26, (*color, 90), 2)
+                _text(str(rank + 1), x, top + 23, 17, NAVY, anchor_x="center", bold=True)
+                _text(entry.name, x, base_y + bar_h - 30, 12, WHITE, anchor_x="center", bold=True)
+                _text(f"{entry.total_points} pts", x, base_y + bar_h - 48, 10, color, anchor_x="center")
+            arcade.draw_lbwh_rectangle_filled(left + 20, base_y - 3, panel_width - 40, 3, BORDER)
         _text("RANKING METHOD", left + 22, bottom + 60, 11, MUTED)
         _text(f"{self.sort_method.title()} Sort  |  comparator: points, wins, positions, lap, racer ID", left + 22, bottom + 40, 10, CYAN)
         _text("LEADERBOARD", width * 0.41 + 22, height - 148, 18, WHITE, bold=True)
@@ -169,7 +183,10 @@ class ChampionshipDashboardView(ArcadeView):
             y = height - 218 - index * 40
             highlight = entry.name == "Player"
             if highlight:
-                arcade.draw_lbwh_rectangle_filled(width * 0.41 + 10, y - 8, width * 0.56 - 20, 30, (21, 71, 85, 180))
+                arcade.draw_lbwh_rectangle_filled(width * 0.41 + 10, y - 9, width * 0.56 - 20, 32, (*CYAN, 34))
+                arcade.draw_lbwh_rectangle_filled(width * 0.41 + 10, y - 9, 3, 32, CYAN)
+            elif index % 2 == 0:
+                arcade.draw_lbwh_rectangle_filled(width * 0.41 + 10, y - 9, width * 0.56 - 20, 32, (*RAISED, 55))
             best = f"{entry.best_fastest_lap:.1f}s" if entry.best_fastest_lap is not None else "—"
             _text(f"{index + 1:02d}    {entry.name:<16} {entry.total_points:>4}     {entry.wins:>2}       {entry.sum_of_finish_positions:>2}       {best}", width * 0.41 + 22, y, 12, CYAN if highlight else WHITE, bold=highlight)
         _text(f"TOP-{self.top_k}", width * 0.41 + 22, bottom + 90, 12, PURPLE, bold=True)

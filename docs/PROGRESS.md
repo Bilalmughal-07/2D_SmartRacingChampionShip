@@ -129,6 +129,14 @@ Status: `COMPLETE` for the expanded gameplay/UI and release gates in the current
 - Events: overlapping closures are stored per closure ID, so expiring one blockage never reopens a road another closure still holds; shortcut events target designated shortcuts only; fuel-station outages and nitro boosters are handled with their own restore/expiry events; every event is validated (target exists, correct element type, valid in the current state) and invalid events are logged rather than silently dropped; collecting a boosted nitro pickup cancels its pending expiry through lazy deletion.
 - Verification: 77 tests passed (14 new in `tests/unit/test_heap_dfs_events_fixes.py`), Ruff clean, all three circuits validate and complete with four finishers.
 
+## GUI refresh — "Midnight Circuit" theme (2026-12-01)
+
+- Centralised the palette, button variants, card/header/backdrop helpers and map surfaces in `arcade_ui/theme.py`; all Arcade views use the tokens (see `docs/UI_DESIGN_SPEC.md`).
+- Buttons: solid / soft / ghost variants and automatic label fitting; two-ring focus indicator.
+- Layout fixes found while re-rendering every screen at 1280×720: Algorithm Lab header overlapping the tab row, input labels under the SOURCE/TARGET buttons, visualisation overlapping the timeline and float noise in costs; Explorer validation text under the ROAD EVENT PREVIEW button, clipped subtitle, cramped legend and inverted panel scrolling; racing world painting over the header/margins and EVENT FEED overlapping the exits line; Quick Race title/description overlapping the preview and status text under the circuit buttons; clipped titles on results screens; Settings sliders overlapping labels and the menu title showing through dialogs.
+- Dashboard: centred 2-1-3 podium with medal colours, striped leaderboard rows. Main menu: title glow, centre-column fade, footer no longer shows a development phase label.
+- Verification: 77 tests passed, Ruff clean, every Arcade screen and the Settings/How-to-Play dialogs re-rendered and inspected; refreshed screenshots in `docs/screenshots/` (rendered at 150 % display scaling).
+
 ## External inputs still required
 
 - Actual registration numbers, section, and group names.

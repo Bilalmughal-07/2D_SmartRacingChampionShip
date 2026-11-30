@@ -29,6 +29,7 @@ from smart_racing.arcade_ui.app import (
     _root,
     _text,
 )
+from smart_racing.arcade_ui.theme import RAISED, draw_backdrop, draw_header_bar
 from smart_racing.services.route_planner import RoutePlanner
 
 COMPARISON_CATEGORIES = {
@@ -559,7 +560,6 @@ class AlgorithmComparisonView(ArcadeView):
         _text("ALGORITHM LAB  >  COMPARE ALGORITHMS", 160, height - 28, 21, WHITE, bold=True)
         _text(f"MANUAL COMPARISON  ·  {self.category.upper()}", 400, height - 52, 11, MUTED)
         _text(self.track.name, width - 180, height - 34, 12, WHITE, anchor_x="center")
-        arcade.draw_line(0, height - 74, width, height - 74, CYAN, 2)
 
     def _draw_config_text(self, width, height):
         error = self._validation_error()
@@ -714,8 +714,8 @@ class AlgorithmComparisonView(ArcadeView):
     def on_draw(self):
         self.clear()
         width, height = self.window.width, self.window.height
-        arcade.draw_lbwh_rectangle_filled(0, 0, width, height, NAVY)
-        arcade.draw_lbwh_rectangle_filled(0, height - 74, width, 74, (14, 27, 46))
+        draw_backdrop(width, height)
+        draw_header_bar(width, height)
         self._draw_header(width, height)
         self._draw_config_text(width, height)
         x, y, workspace_width, workspace_height = self.workspace_rect
@@ -730,7 +730,7 @@ class AlgorithmComparisonView(ArcadeView):
             self._draw_side("left", x + 8, y + 58, panel_width, panel_height)
             self._draw_side("right", x + 16 + panel_width, y + 58, panel_width, panel_height)
             left, bottom, timeline_width, _ = self.timeline_rect
-            arcade.draw_lbwh_rectangle_filled(left, bottom, timeline_width, 8, (48, 65, 84))
+            arcade.draw_lbwh_rectangle_filled(left, bottom, timeline_width, 8, RAISED)
             progress = self.step_index / max(1, self.max_steps)
             arcade.draw_lbwh_rectangle_filled(left, bottom, timeline_width * progress, 8, CYAN)
             arcade.draw_circle_filled(left + timeline_width * progress, bottom + 4, 7, WHITE)

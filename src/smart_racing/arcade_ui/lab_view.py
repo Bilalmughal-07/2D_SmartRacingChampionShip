@@ -30,6 +30,14 @@ from smart_racing.arcade_ui.app import (
     _root,
     _text,
 )
+from smart_racing.arcade_ui.theme import (
+    BORDER,
+    BORDER_STRONG,
+    PANEL,
+    RAISED,
+    draw_backdrop,
+    draw_header_bar,
+)
 from smart_racing.model.events import Event, EventType
 from smart_racing.services.event_scheduler import EventScheduler
 from smart_racing.services.route_planner import RoutePlanner
@@ -119,9 +127,9 @@ class AlgorithmLabView(ArcadeView):
         self.center_rect = (250, 108, max(390, width - 602), max(390, height - 236))
         self.right_rect = (width - 338, 108, 322, max(390, height - 236))
         left, bottom, center_width, center_height = self.center_rect
-        nav_y = height - 84
-        self.add_button("BACK", 18, nav_y, 92, 38, self.go_back, NAVY, WHITE, CYAN)
-        self.add_button(f"CIRCUIT: {self.track.id[-2:]}", width - 170, nav_y, 150, 38, self.cycle_circuit, NAVY, WHITE, CYAN)
+        nav_y = height - 56
+        self.add_button("BACK", 18, nav_y, 92, 36, self.go_back, NAVY, WHITE, CYAN)
+        self.add_button(f"CIRCUIT {self.track.id[-2:]}", width - 168, nav_y, 150, 36, self.cycle_circuit, NAVY, WHITE, CYAN)
         category_y = height - 108
         category_width = max(100, (width - 36) / len(CATEGORY_ORDER))
         for i, category in enumerate(CATEGORY_ORDER):
@@ -146,7 +154,7 @@ class AlgorithmLabView(ArcadeView):
         for label, callback, button_width in (("PSEUDOCODE", self.show_pseudocode, 112), ("EXPLANATION", self.show_explanation, 112), ("COMPARE", self.compare, 90), ("EXPERIMENT", self.run_experiment, 106), ("EXPORT", self.export_result, 75), ("HELP", self.toggle_help, 62)):
             self.add_button(label, cursor, 20, button_width, 30, callback, NAVY, WHITE, CYAN, font_size=10)
             cursor += button_width + 6
-        self.timeline_rect = (left + 18, bottom + 116, center_width - 36, 14)
+        self.timeline_rect = (left + 18, bottom + 128, center_width - 36, 14)
 
     def go_back(self) -> None:
         from smart_racing.arcade_ui.app import MainMenuView, TrackExplorerView
@@ -414,20 +422,19 @@ class AlgorithmLabView(ArcadeView):
         self.rebuild_ui()
 
     def _draw_header(self, width, height):
-        _text("ALGORITHM LAB", 160, height - 28, 24, WHITE, bold=True)
-        _text(f"SMART RACING CHAMPIONSHIP  ·  {self.category.upper()}", 160, height - 52, 11, MUTED)
-        _text(self.algorithm_name, width / 2, height - 34, 15, CYAN, anchor_x="center", bold=True)
-        _text(self.track.name, width - 180, height - 34, 12, WHITE, anchor_x="center")
-        arcade.draw_line(0, height - 74, width, height - 74, CYAN, 2)
+        _text("ALGORITHM LAB", 130, height - 34, 21, WHITE, bold=True)
+        _text(f"SMART RACING CHAMPIONSHIP  ·  {self.category.upper()}", 130, height - 55, 10, MUTED)
+        _text(self.algorithm_name, width / 2, height - 40, 16, CYAN, anchor_x="center", bold=True)
+        _text(self.track.name, width - 180, height - 40, 12, MUTED, anchor_x="right")
 
     def _draw_left_panel(self):
         left, bottom, width, height = 18, 108, 220, max(390, self.window.height - 236)
         self.draw_panel(left, bottom, width, height, 246)
         _text("ALGORITHMS", left + 12, bottom + height - 28, 12, WHITE, bold=True)
         _text(self.category.upper(), left + 12, bottom + height - 46, 9, CYAN)
-        _text("INPUTS", left + 12, bottom + 174, 10, MUTED, bold=True)
-        for index, line in enumerate((f"Circuit: {self.track.id}", f"Source: V{self.source_id}", f"Target: V{self.target_id}", f"Preset: {self.preset.title()}")):
-            _text(line, left + 12, bottom + 154 - index * 18, 10, WHITE)
+        _text("INPUTS", left + 12, bottom + 178, 10, MUTED, bold=True)
+        for index, line in enumerate((f"Circuit: {self.track.id}", f"Preset: {self.preset.title()}")):
+            _text(line, left + 12, bottom + 158 - index * 18, 10, WHITE)
         if self.error:
             _text(self.error, left + 12, bottom + 18, 9, CORAL, width=width - 24)
 
@@ -436,7 +443,7 @@ class AlgorithmLabView(ArcadeView):
 
     def _draw_center(self):
         left, bottom, width, height = self.center_rect
-        self.draw_panel(left, bottom, width, height, 244)
+        self.draw_panel(left, bottom, width, height, 244, CYAN)
         _text("LIVE EXECUTION VISUALIZATION", left + 16, bottom + height - 28, 14, WHITE, bold=True)
         _text(f"{self.algorithm_name}  ·  STEP {self.step_index:02d}/{len(self.steps):02d}", left + width - 16, bottom + height - 28, 10, CYAN, anchor_x="right")
         if self.comparison is not None:
@@ -444,18 +451,18 @@ class AlgorithmLabView(ArcadeView):
         elif self.help_open:
             self._draw_help(left + 16, bottom + 54, width - 32, height - 108)
         elif self.algorithm_name in {"BFS", "DFS", "Dijkstra", "A*", "Refuelling DP", "Backtracking", "Kruskal MST"}:
-            self._draw_graph_visual(left + 12, bottom + 58, width - 24, height - 108)
+            self._draw_graph_visual(left + 12, bottom + 162, width - 24, height - 204)
         elif self.algorithm_name == "0/1 Knapsack DP":
-            self._draw_dp_visual(left + 16, bottom + 86, width - 32, height - 140)
+            self._draw_dp_visual(left + 16, bottom + 162, width - 32, height - 204)
         elif self.algorithm_name == "Greedy":
-            self._draw_greedy_visual(left + 16, bottom + 86, width - 32, height - 140)
+            self._draw_greedy_visual(left + 16, bottom + 162, width - 32, height - 204)
         elif self.algorithm_name == "Event Min-Heap":
-            self._draw_heap_visual(left + 16, bottom + 86, width - 32, height - 140)
+            self._draw_heap_visual(left + 16, bottom + 162, width - 32, height - 204)
         else:
-            self._draw_sort_visual(left + 16, bottom + 86, width - 32, height - 140)
+            self._draw_sort_visual(left + 16, bottom + 162, width - 32, height - 204)
         self._draw_detail_strip(left + 16, bottom + 48, width - 32, 72)
         timeline_left, timeline_bottom, timeline_width, _ = self.timeline_rect
-        arcade.draw_lbwh_rectangle_filled(timeline_left, timeline_bottom, timeline_width, 8, (48, 65, 84))
+        arcade.draw_lbwh_rectangle_filled(timeline_left, timeline_bottom, timeline_width, 8, RAISED)
         progress = self.step_index / max(1, len(self.steps))
         arcade.draw_lbwh_rectangle_filled(timeline_left, timeline_bottom, timeline_width * progress, 8, CYAN)
         arcade.draw_circle_filled(timeline_left + timeline_width * progress, timeline_bottom + 4, 7, WHITE)
@@ -526,7 +533,7 @@ class AlgorithmLabView(ArcadeView):
             for col, value in enumerate(values):
                 x, y = left + 34 + col * cell_w, bottom + height - 48 - row * cell_h
                 active = self._current_state().get("row") == row and self._current_state().get("budget") == col
-                arcade.draw_lbwh_rectangle_filled(x, y, cell_w - 2, cell_h - 2, AMBER if active else (29, 53, 78))
+                arcade.draw_lbwh_rectangle_filled(x, y, cell_w - 2, cell_h - 2, AMBER if active else RAISED)
                 _text(f"{value:g}", x + (cell_w - 2) / 2, y + 7, 8, NAVY if active else WHITE, anchor_x="center")
         _text("The supplied counterexample selects B + C = 48, while value/cost Greedy selects A = 30.", left, bottom + 4, 9, MUTED)
 
@@ -537,7 +544,7 @@ class AlgorithmLabView(ArcadeView):
         for index, item in enumerate(items):
             y = bottom + height - 70 - index * 62
             bar = (width - 150) * item["benefit"] / maximum
-            color = EMERALD if item["id"] in selected and index < self.step_index else AMBER if index == max(0, self.step_index - 1) else (48, 73, 96)
+            color = EMERALD if item["id"] in selected and index < self.step_index else AMBER if index == max(0, self.step_index - 1) else BORDER
             arcade.draw_lbwh_rectangle_filled(left + 62, y, bar, 26, color)
             _text(f"{item['name']} cost {item['cost']} / value {item['benefit']}", left, y + 7, 10, WHITE)
         _text("Greedy ranks benefit ÷ cost. It is a feasible heuristic, not an optimality guarantee.", left, bottom + 4, 9, MUTED)
@@ -551,7 +558,7 @@ class AlgorithmLabView(ArcadeView):
             level = int(math.log2(index + 1)) if index else 0
             slot, nodes = index - (2**level - 1), 2**level
             x, y = left + width / 2 + (slot - (nodes - 1) / 2) * min(70, width / max(2, nodes + 1)), bottom + height - 58 - level * 55
-            arcade.draw_circle_filled(x, y, 17, AMBER if index == 0 else (48, 73, 96))
+            arcade.draw_circle_filled(x, y, 17, AMBER if index == 0 else BORDER)
             _text(f"E{event_id}", x, y - 5, 9, NAVY if index == 0 else WHITE, anchor_x="center")
         _text("Event array: " + str(heap), left, bottom + 18, 9, MUTED, width=width)
         _text("Ordering: trigger time → priority → insertion sequence.", left, bottom + 4, 9, WHITE)
@@ -569,13 +576,13 @@ class AlgorithmLabView(ArcadeView):
         for index, record in enumerate(records):
             bar_h = (height - 80) * record["total_points"] / maximum
             x = left + 14 + index * (bar_w + 10)
-            arcade.draw_lbwh_rectangle_filled(x, bottom + 36, bar_w, bar_h, CYAN if index < self.step_index else (49, 83, 111))
+            arcade.draw_lbwh_rectangle_filled(x, bottom + 36, bar_w, bar_h, CYAN if index < self.step_index else BORDER_STRONG)
             _text(record["name"], x + bar_w / 2, bottom + 20, 9, WHITE, anchor_x="center")
             _text(str(record["total_points"]), x + bar_w / 2, bottom + 42 + bar_h, 9, AMBER, anchor_x="center")
         _text("Bars show points; ranking uses wins, finish sum, fastest lap, then racer ID.", left, bottom + 4, 9, MUTED)
 
     def _draw_detail_strip(self, left, bottom, width, height):
-        arcade.draw_lbwh_rectangle_filled(left, bottom, width, height, (19, 37, 58))
+        arcade.draw_lbwh_rectangle_filled(left, bottom, width, height, PANEL)
         title = "PSEUDOCODE" if self.detail_tab == "pseudocode" else "STEP EXPLANATION"
         _text(title, left + 10, bottom + height - 20, 10, CYAN, bold=True)
         if self.detail_tab == "pseudocode":
@@ -596,7 +603,7 @@ class AlgorithmLabView(ArcadeView):
         card_width = (width - 12 * (len(visible) - 1)) / max(1, len(visible))
         for index, (label, value) in enumerate(visible):
             x = left + index * (card_width + 12)
-            arcade.draw_lbwh_rectangle_filled(x, bottom + 40, card_width, height - 110, (29, 53, 78))
+            arcade.draw_lbwh_rectangle_filled(x, bottom + 40, card_width, height - 110, RAISED)
             _text(label, x + 12, bottom + height - 76, 13, CYAN, bold=True)
             for line_index, line in enumerate(self._summary_lines(value)[:8]):
                 _text(line, x + 12, bottom + height - 100 - line_index * 20, 10, WHITE, width=card_width - 24)
@@ -631,7 +638,7 @@ class AlgorithmLabView(ArcadeView):
         if self.algorithm_name == "DFS":
             return [f"Stack: {state.get('stack', [])}", f"Current: V{state.get('vertex', '—')}", f"Cycles: {len(self._result_details().get('cycle_edges', []))}"]
         if self.algorithm_name in {"Dijkstra", "A*"}:
-            return [f"Current: V{state.get('vertex', state.get('to', '—'))}", f"Score: {state.get('distance', state.get('g', '—'))}", f"Cost model: {self.preset.title()}", f"Path cost: {self._result_cost()}"]
+            return [f"Current: V{state.get('vertex', state.get('to', '—'))}", f"Score: {self._fmt(state.get('distance', state.get('g', '—')))}", f"Cost model: {self.preset.title()}", f"Path cost: {self._fmt(self._result_cost())}"]
         if self.algorithm_name == "Event Min-Heap":
             return [f"Heap array: {state.get('heap', [])}", f"Event: E{state.get('event', '—')}", "Key: time, priority, sequence"]
         if self.algorithm_name in {"Merge Sort", "Quick Sort", "Heap Sort"}:
@@ -669,7 +676,8 @@ class AlgorithmLabView(ArcadeView):
         if value is None:
             return ["No result"]
         if isinstance(value, AlgorithmResult):
-            return [f"path: {value.path}", f"cost: {value.cost}", f"time: {value.elapsed_ms:.3f} ms"]
+            cost = f"{value.cost:.3f}" if isinstance(value.cost, float) else value.cost
+            return [f"path: {self._display(value.path)}", f"cost: {cost}", f"time: {value.elapsed_ms:.3f} ms"]
         if hasattr(value, "value") and hasattr(value, "selected"):
             return [f"value: {value.value:g}" if isinstance(value.value, (int, float)) else f"value: {value.value}", f"selected: {len(value.selected)}", f"states: {value.states}"]
         if isinstance(value, dict):
@@ -677,6 +685,10 @@ class AlgorithmLabView(ArcadeView):
         if isinstance(value, list):
             return [f"ranking: {[item.get('name', item.get('racer_id')) for item in value]}"]
         return [self._display(value)]
+
+    @staticmethod
+    def _fmt(value):
+        return f"{value:.3f}" if isinstance(value, float) else value
 
     @staticmethod
     def _display(value):
@@ -738,8 +750,8 @@ class AlgorithmLabView(ArcadeView):
     def on_draw(self):
         self.clear()
         width, height = self.window.width, self.window.height
-        arcade.draw_lbwh_rectangle_filled(0, 0, width, height, NAVY)
-        arcade.draw_lbwh_rectangle_filled(0, height - 74, width, 74, (14, 27, 46))
+        draw_backdrop(width, height)
+        draw_header_bar(width, height)
         self._draw_header(width, height)
         self._draw_left_panel()
         self._draw_center()

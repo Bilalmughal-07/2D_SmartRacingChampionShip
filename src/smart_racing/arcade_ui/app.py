@@ -17,12 +17,19 @@ from smart_racing.arcade_ui.theme import (
     CORAL,
     CYAN,
     EMERALD,
+    FONT,
+    MAP_SURFACE,
+    MAP_SURFACE_DEFAULT,
     MUTED,
     NAVY,
     PANEL_DARK,
     PURPLE,
     WHITE,
     button_style,
+    draw_backdrop,
+    draw_card,
+    draw_header_bar,
+    fit_font_size,
     rgba,
 )
 from smart_racing.model.graph import EdgeStatus, VertexType
@@ -41,7 +48,7 @@ def _clamp(value: float, low: float, high: float) -> float:
 
 
 def _text(text: str, x: float, y: float, size: float, color=WHITE, **kwargs) -> None:
-    arcade.draw_text(text, x, y, color, font_size=size, font_name=("Aptos Display", "Arial"), **kwargs)
+    arcade.draw_text(text, x, y, color, font_size=size, font_name=FONT, **kwargs)
 
 
 def _ensure_phase_views() -> None:
@@ -171,6 +178,8 @@ class ArcadeView(arcade.View):
         # without changing the visual scale of wider layouts.
         if font_size is None:
             font_size = 15 if width >= 190 else (13 if width >= 145 else 11)
+        # Shrink long labels so text never spills outside the button.
+        font_size = fit_font_size(label, width, font_size)
         button = UIFlatButton(
             text=label,
             x=x,
@@ -230,7 +239,9 @@ class ArcadeView(arcade.View):
         if not self.buttons:
             return
         _, (x, y, width, height), _ = self.buttons[self.focus_index]
-        arcade.draw_lbwh_rectangle_outline(x - 5, y - 5, width + 10, height + 10, CYAN, 2)
+        # Two-ring focus indicator: a soft glow plus a crisp accent ring.
+        arcade.draw_lbwh_rectangle_outline(x - 6, y - 6, width + 12, height + 12, rgba(CYAN, 60), 4)
+        arcade.draw_lbwh_rectangle_outline(x - 3, y - 3, width + 6, height + 6, CYAN, 2)
 
     def capture_smoke(self) -> None:
         if self.app.smoke_path and not self.app.smoke_captured:
@@ -239,9 +250,8 @@ class ArcadeView(arcade.View):
             self.app.smoke_captured = True
             arcade.schedule_once(lambda _delta: self.app.close(), 0.05)
 
-    def draw_panel(self, x: float, y: float, width: float, height: float, alpha: int = 230) -> None:
-        arcade.draw_lbwh_rectangle_filled(x, y, width, height, rgba(PANEL_DARK, alpha))
-        arcade.draw_lbwh_rectangle_outline(x, y, width, height, rgba((54, 85, 112)), 1)
+    def draw_panel(self, x: float, y: float, width: float, height: float, alpha: int = 230, accent=None) -> None:
+        draw_card(x, y, width, height, alpha, accent)
 
     def rebuild_ui(self) -> None:
         raise NotImplementedError
@@ -370,7 +380,7 @@ class MainMenuView(ArcadeView):
                 min_value=0,
                 max_value=100,
                 x=left + 250,
-                y=bottom + panel_height - 165,
+                y=bottom + panel_height - 132,
                 width=slider_width,
                 height=24,
             )
@@ -380,7 +390,7 @@ class MainMenuView(ArcadeView):
                 min_value=0,
                 max_value=100,
                 x=left + 250,
-                y=bottom + panel_height - 215,
+                y=bottom + panel_height - 176,
                 width=slider_width,
                 height=24,
             )
@@ -464,26 +474,41 @@ class MainMenuView(ArcadeView):
         width, height = self.window.width, self.window.height
         if self.background:
             arcade.draw_texture_rect(self.background, arcade.LBWH(0, 0, width, height))
-            arcade.draw_lbwh_rectangle_filled(0, 0, width, height, (6, 13, 27, 158))
-            arcade.draw_lbwh_rectangle_filled(width * 0.24, 0, width * 0.52, height, (5, 12, 25, 95))
+            arcade.draw_lbwh_rectangle_filled(0, 0, width, height, rgba(NAVY, 150))
+            # Soft vertical fade behind the centre column keeps the menu
+            # readable over the artwork without hiding it.
+            column_left, column_width = width * 0.30, width * 0.40
+            for band in range(8):
+                inset = band * column_width / 16
+                arcade.draw_lbwh_rectangle_filled(column_left + inset, 0, column_width - 2 * inset, height, rgba(NAVY, 22))
         else:
-            arcade.draw_lbwh_rectangle_filled(0, 0, width, height, NAVY)
+            draw_backdrop(width, height)
             self.draw_fallback_background(width, height)
         for x_ratio, y_ratio, length in self.particles:
             x = x_ratio * width
             y = y_ratio * height
-            arcade.draw_line(x, y, x + length, y + 1, (56, 189, 248, 75), 1)
+            arcade.draw_line(x, y, x + length, y + 1, rgba(CYAN, 70), 1)
 
         title_size = max(38, min(72, int(width * 0.046)))
+        if self.modal:
+            self.draw_modal_content()
+            self.ui.draw()
+            self.draw_focus()
+            self.capture_smoke()
+            return
+        # Neon glow: offset translucent copies under the crisp title.
+        for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2)):
+            _text("CHAMPIONSHIP", width / 2 + dx, height * 0.775 + dy, int(title_size * 0.68), rgba(CYAN, 55), anchor_x="center", anchor_y="center", bold=True)
         _text("SMART RACING", width / 2, height * 0.865, title_size, WHITE, anchor_x="center", anchor_y="center", bold=True)
         _text("CHAMPIONSHIP", width / 2, height * 0.775, int(title_size * 0.68), CYAN, anchor_x="center", anchor_y="center", bold=True)
-        _text("THE ALGORITHMIC RACING CHALLENGE", width / 2, height * 0.708, max(14, int(title_size * 0.24)), MUTED, anchor_x="center", anchor_y="center")
+        arcade.draw_lbwh_rectangle_filled(width / 2 - 60, height * 0.735, 120, 2, rgba(CYAN, 160))
+        _text("THE ALGORITHMIC RACING CHALLENGE", width / 2, height * 0.700, max(14, int(title_size * 0.24)), MUTED, anchor_x="center", anchor_y="center")
         if self.modal:
             self.draw_modal_content()
         self.ui.draw()
         self.draw_focus()
         if not self.modal:
-            _text("PHASE 1  /  ARCADE FRONT-END MIGRATION", width / 2, 18, 11, MUTED, anchor_x="center")
+            _text("DESIGN & ANALYSIS OF ALGORITHMS   ·   DETERMINISTIC AI   ·   v1.0", width / 2, 18, 10, MUTED, anchor_x="center")
         self.capture_smoke()
 
     def draw_fallback_background(self, width: int, height: int) -> None:
@@ -501,7 +526,7 @@ class MainMenuView(ArcadeView):
         panel_height = min(480, int(height * 0.70))
         left = (width - panel_width) / 2
         bottom = (height - panel_height) / 2
-        arcade.draw_lbwh_rectangle_filled(0, 0, width, height, (3, 9, 18, 185))
+        arcade.draw_lbwh_rectangle_filled(0, 0, width, height, rgba(NAVY, 200))
         self.draw_panel(left, bottom, panel_width, panel_height, 248)
         titles = {
             "championship": "CHAMPIONSHIP SESSION",
@@ -525,12 +550,12 @@ class MainMenuView(ArcadeView):
             for index, line in enumerate(lines):
                 _text(line, left + 28, bottom + panel_height - 94 - index * 35, 14, MUTED, width=panel_width - 56)
         elif self.modal == "settings":
-            _text(f"Window mode: {'Fullscreen' if self.session.settings['fullscreen'] else 'Windowed'}", left + 28, bottom + panel_height - 82, 15, MUTED)
-            _text(f"Effects: {'Enabled' if self.session.settings['effects'] else 'Disabled'}", left + 28, bottom + panel_height - 116, 15, MUTED)
-            _text(f"Background music: {'Enabled' if self.session.settings.get('music_enabled', True) else 'Disabled'}", left + 28, bottom + panel_height - 150, 15, MUTED)
-            _text(f"Championship theme: {'Enabled' if self.session.settings.get('championship_music_enabled', True) else 'Disabled'}", left + 28, bottom + panel_height - 184, 15, MUTED)
-            _text(f"Music volume: {int(self.session.settings['music_volume'] * 100)}%", left + 28, bottom + panel_height - 240, 14, MUTED)
-            _text(f"SFX volume: {int(self.session.settings['sfx_volume'] * 100)}%", left + 28, bottom + panel_height - 290, 14, MUTED)
+            # Toggle buttons below already show window/effects/music state,
+            # so the panel only labels the two volume sliders.
+            _text("AUDIO", left + 28, bottom + panel_height - 92, 11, CYAN, bold=True)
+            _text(f"Music volume  {int(self.session.settings['music_volume'] * 100)}%", left + 28, bottom + panel_height - 126, 14, WHITE)
+            _text(f"SFX volume  {int(self.session.settings['sfx_volume'] * 100)}%", left + 28, bottom + panel_height - 170, 14, WHITE)
+            _text("DISPLAY & MUSIC", left + 28, bottom + 196, 11, CYAN, bold=True)
         else:
             _text("Are you sure you want to exit Smart Racing Championship?", left + 28, bottom + panel_height - 94, 16, MUTED)
 
@@ -569,7 +594,7 @@ class CircuitSelectionView(ArcadeView):
     def on_draw(self):
         self.clear()
         width, height = self.window.width, self.window.height
-        arcade.draw_lbwh_rectangle_filled(0, 0, width, height, NAVY)
+        draw_backdrop(width, height)
         _text("QUICK RACE", width / 2, height - 95, 44, WHITE, anchor_x="center", bold=True)
         _text("SELECT A CIRCUIT", width / 2, height - 137, 16, CYAN, anchor_x="center")
         card_width = min(430, int(width * 0.28))
@@ -622,7 +647,7 @@ class TrackExplorerBridgeView(ArcadeView):
     def on_draw(self):
         self.clear()
         width, height = self.window.width, self.window.height
-        arcade.draw_lbwh_rectangle_filled(0, 0, width, height, NAVY)
+        draw_backdrop(width, height)
         _text("TRACK EXPLORER", 54, height - 80, 40, WHITE, bold=True)
         _text("ARCADE MIGRATION BRIDGE", 56, height - 111, 14, AMBER, bold=True)
         track = self.session.selected_track
@@ -1519,7 +1544,7 @@ class TrackExplorerView(ArcadeView):
 
     def on_mouse_scroll(self, x: float, y: float, scroll_x: float, scroll_y: float):
         if self.side_rect[0] <= x <= self.side_rect[0] + self.side_rect[2]:
-            self.panel_scroll = _clamp(self.panel_scroll - scroll_y * 26, 0, 260)
+            self.panel_scroll = _clamp(self.panel_scroll - scroll_y * 26, 0, 520)
         elif self.map_contains(x, y):
             self.zoom = _clamp(self.zoom * (1.12 if scroll_y > 0 else 1 / 1.12), 0.55, 2.5)
 
@@ -1622,14 +1647,13 @@ class TrackExplorerView(ArcadeView):
     def on_draw(self):
         self.clear()
         width, height = self.window.width, self.window.height
-        arcade.draw_lbwh_rectangle_filled(0, 0, width, height, NAVY)
-        arcade.draw_lbwh_rectangle_filled(0, height - 74, width, 74, (14, 27, 46))
-        arcade.draw_line(0, height - 74, width, height - 74, CYAN, 2)
+        draw_backdrop(width, height)
+        draw_header_bar(width, height)
         # Keep the title in the clear space between the navigation controls
         # and the right-aligned session indicator on narrow windows.
         title_center = (max(520, width * 0.28) + width - 140) / 2
-        _text("TRACK EXPLORER", title_center, height - 39, 24, WHITE, anchor_x="center", anchor_y="center", bold=True)
-        _text(self.track.name, title_center, height - 61, 11, CYAN, anchor_x="center", anchor_y="center")
+        _text("TRACK EXPLORER", title_center, height - 30, 22, WHITE, anchor_x="center", anchor_y="center", bold=True)
+        _text(self.track.name, title_center, height - 54, 11, CYAN, anchor_x="center", anchor_y="center")
         _text(f"MODE  {self.session.mode.upper()}", width - 24, height - 38, 12, MUTED, anchor_x="right", anchor_y="center")
         self.draw_map()
         self.draw_inspection_card()
@@ -1650,8 +1674,13 @@ class TrackExplorerView(ArcadeView):
     def draw_map(self) -> None:
         left, bottom, width, height = self.map_rect
         self.draw_panel(left, bottom, width, height, 245)
-        theme_color = {"emerald": (27, 80, 58), "canyon": (113, 70, 39), "metro": (32, 45, 78)}.get(self.track.theme, (30, 45, 60))
-        arcade.draw_lbwh_rectangle_filled(left + 1, bottom + 1, width - 2, height - 2, (*theme_color, 105))
+        theme_color = MAP_SURFACE.get(self.track.theme, MAP_SURFACE_DEFAULT)
+        arcade.draw_lbwh_rectangle_filled(left + 1, bottom + 1, width - 2, height - 2, (*theme_color, 255))
+        grid = rgba(WHITE, 10)
+        for gx in range(int(left) + 40, int(left + width), 40):
+            arcade.draw_line(gx, bottom + 1, gx, bottom + height - 1, grid, 1)
+        for gy in range(int(bottom) + 40, int(bottom + height), 40):
+            arcade.draw_line(left + 1, gy, left + width - 1, gy, grid, 1)
         self.draw_environment()
         for edge in self.graph.edges.values():
             if self.route_result and edge.id in self.route_result.get("metrics", {}).get("edge_ids", []):
@@ -1702,7 +1731,7 @@ class TrackExplorerView(ArcadeView):
         card_width, card_height = min(390, self.map_rect[2] - 32), 74
         card_left = left + 12
         card_bottom = bottom + height - card_height - 12
-        arcade.draw_lbwh_rectangle_filled(card_left, card_bottom, card_width, card_height, (5, 15, 27, 235))
+        arcade.draw_lbwh_rectangle_filled(card_left, card_bottom, card_width, card_height, rgba(NAVY, 235))
         arcade.draw_lbwh_rectangle_outline(card_left, card_bottom, card_width, card_height, CYAN, 1)
         if self.inspected_edge_id in self.graph.edges:
             edge = self.graph.edges[self.inspected_edge_id]
@@ -1727,7 +1756,7 @@ class TrackExplorerView(ArcadeView):
             panel_height = min(430, int(height * 0.60))
             left = (width - panel_width) / 2
             bottom = max(170, (height - panel_height) / 2)
-        arcade.draw_lbwh_rectangle_filled(0, 0, width, height, (3, 9, 18, 185))
+        arcade.draw_lbwh_rectangle_filled(0, 0, width, height, rgba(NAVY, 200))
         self.draw_panel(left, bottom, panel_width, panel_height, 250)
         titles = {
             "comparison": "ROUTE COMPARISON",
@@ -1747,7 +1776,7 @@ class TrackExplorerView(ArcadeView):
                 selected = preset == self.comparison_selected_preset
                 valid = bool(metrics.get("valid")) and bool(resources.get("fuel_feasible", True))
                 border = CYAN if selected else ((45, 212, 160) if valid else CORAL)
-                arcade.draw_lbwh_rectangle_filled(card_left, card_bottom, card_width, card_height, (7, 15, 27, 245))
+                arcade.draw_lbwh_rectangle_filled(card_left, card_bottom, card_width, card_height, rgba(PANEL_DARK, 245))
                 arcade.draw_lbwh_rectangle_outline(card_left, card_bottom, card_width, card_height, border, 2 if selected else 1)
                 radio_color = CYAN if selected else (190, 198, 207)
                 arcade.draw_circle_filled(card_left + 22, card_bottom + card_height - 22, 8, radio_color)
@@ -1991,7 +2020,10 @@ class TrackExplorerView(ArcadeView):
         self.draw_panel(left, bottom, width, height, 245)
         _text("ROUTE PLANNER", left + 14, bottom + height - 28, 17, WHITE, bold=True)
         _text("Click the map to select vertices", left + 14, bottom + height - 48, 11, MUTED)
-        body_top = bottom + height - 410 - self.panel_scroll
+        # Text starts below the last control (ROAD EVENT PREVIEW ends ~421px
+        # under the panel top) so labels never slide under a button.
+        text_ceiling = bottom + height - 436
+        body_top = text_ceiling - 6 + self.panel_scroll  # wheel down reveals lower lines
         reachable, dead_ends, cycle, _alternatives = self.graph_summary()
         lines = [
             ("GRAPH VALIDATION", self.status_color, True),
@@ -2014,7 +2046,7 @@ class TrackExplorerView(ArcadeView):
             wrapped_lines.extend((part, color, heading) for part in parts)
         for index, (line, color, heading) in enumerate(wrapped_lines):
             y = body_top - index * 20
-            if bottom + 62 < y < bottom + height - 285:
+            if bottom + 62 < y < text_ceiling:
                 _text(line, left + 14, y, 12 if not heading else 13, color, bold=heading, width=width - 28)
         if self.route_result:
             metrics = self.route_result.get("metrics", {})
@@ -2049,7 +2081,7 @@ class TrackExplorerView(ArcadeView):
             route_start = len(wrapped_lines)
             for index, (line, color, heading) in enumerate(route_wrapped, start=route_start + 1):
                 y = body_top - index * 20
-                if bottom + 62 < y < bottom + height - 285:
+                if bottom + 62 < y < text_ceiling:
                     _text(line, left + 14, y, 12 if not heading else 13, color, bold=heading, width=width - 28)
         if self.comparison:
             compare_y = bottom + 52
@@ -2068,7 +2100,7 @@ class TrackExplorerView(ArcadeView):
         for label, color in items:
             arcade.draw_circle_filled(x, y + 3, 5, color)
             _text(label, x + 10, y, 10, MUTED)
-            x += 75 if label != "SHORTCUT" else 92
+            x += 34 + len(label) * 8
         _text("Wheel: zoom/panel scroll   Drag: pan   S/D: select source/destination", self.window.width - 18, y, 10, MUTED, anchor_x="right")
 
     def draw_tooltip(self) -> None:
@@ -2119,7 +2151,7 @@ class RacingBridgeView(ArcadeView):
     def on_draw(self):
         self.clear()
         width, height = self.window.width, self.window.height
-        arcade.draw_lbwh_rectangle_filled(0, 0, width, height, NAVY)
+        draw_backdrop(width, height)
         _text("RACING SCREEN", width / 2, height - 100, 44, WHITE, anchor_x="center", bold=True)
         _text("ARCADE MIGRATION BRIDGE", width / 2, height - 136, 14, AMBER, anchor_x="center", bold=True)
         self.draw_panel(width * 0.18, 270, width * 0.64, 270)
@@ -2150,7 +2182,7 @@ class AlgorithmLabBridgeView(ArcadeView):
     def on_draw(self):
         self.clear()
         width, height = self.window.width, self.window.height
-        arcade.draw_lbwh_rectangle_filled(0, 0, width, height, NAVY)
+        draw_backdrop(width, height)
         _text("ALGORITHM LAB", width / 2, height - 105, 44, WHITE, anchor_x="center", bold=True)
         _text("ARCADE MIGRATION BRIDGE", width / 2, height - 140, 14, AMBER, anchor_x="center", bold=True)
         self.draw_panel(width * 0.18, 188, width * 0.64, 360)
