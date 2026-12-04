@@ -38,6 +38,69 @@ def test_astar_and_dijkstra_agree_on_cost(api):
         assert abs(d["weighted_cost"] - a["weighted_cost"]) < 1e-6
 
 
+def test_free_exploration_uses_selected_endpoints_and_compares_all_presets(api):
+    for track in load_tracks():
+        source = track.checkpoint_ids[2]
+        destination = track.checkpoint_ids[5]
+        data = api.routes(track.id, "balanced", "dijkstra", source=source,
+                          destination=destination, mode="explore")
+        assert data["mode"] == "explore"
+        assert (data["source"], data["destination"]) == (source, destination)
+        assert set(data["presets"]) == {"balanced", "speed", "economy", "safety"}
+        for name, route in data["presets"].items():
+            expected = RoutePlanner(track, name).plan_route(
+                source, destination, algorithm="dijkstra", checkpoint_aware=False
+            )
+            assert route["path"] == expected["path"]
+            assert route["path"][0] == source and route["path"][-1] == destination
+        assert data["selected"] == data["presets"]["balanced"]
+
+
+def test_free_exploration_validates_endpoints_and_reacts_to_closures(api):
+    track = load_tracks()[0]
+    source, destination = track.start_id, track.checkpoint_ids[1]
+    baseline = api.routes(track.id, "speed", "astar", source=source,
+                          destination=destination, mode="explore")
+    edge = baseline["selected"]["edges"][0]
+    changed = api.routes(track.id, "speed", "astar", [edge], source=source,
+                         destination=destination, mode="explore")
+    assert changed["selected"] is None or edge not in changed["selected"]["edges"]
+    assert api.routes(track.id, "speed", "astar", source=source,
+                      destination=destination, mode="explore")["selected"]["path"] == baseline["selected"]["path"]
+    assert api.tracks[track.id].graph().edges[edge].traversable()
+    for kwargs in ({"source": -1, "destination": destination, "mode": "explore"},
+                   {"source": source, "destination": 9999, "mode": "explore"},
+                   {"source": source, "destination": destination, "mode": "invalid"}):
+        with pytest.raises(APIError):
+            api.routes(track.id, **kwargs)
+
+
+def test_race_rejects_unreachable_plan(api):
+    track = load_tracks()[0]
+    with pytest.raises(APIError, match="No valid fuel-feasible race plan"):
+        api.start_race(track.id, blocked=[edge.id for edge in track.edges])
+
+
+def test_free_exploration_race_uses_exact_planned_path_and_one_lap(api):
+    for track in load_tracks():
+        source, destination = track.checkpoint_ids[2], track.checkpoint_ids[5]
+        planned = api.routes(track.id, "balanced", "dijkstra", source=source,
+                             destination=destination, mode="explore")["selected"]
+        state = api.start_race(track.id, "balanced", "dijkstra", events=False,
+                               source=source, destination=destination, mode="explore")
+        assert state["mode"] == "explore"
+        assert (state["source"], state["destination"]) == (source, destination)
+        assert state["player_route"] == planned["path"]
+        assert state["laps"] == 1 and state["checkpoints"] == 0
+        for _ in range(100):
+            state = api.race_state(state["race_id"], 2.0)
+            if state["finished"]:
+                break
+        assert state["finished"] and not any(r["dnf"] for r in state["racers"])
+    with pytest.raises(APIError, match="different source and destination"):
+        api.start_race("circuit_01", source=3, destination=3, mode="explore")
+
+
 @pytest.mark.parametrize("track_id,preset,algorithm,blocked", [
     ("circuit_01", "balanced", "dijkstra", [1]),
     ("circuit_02", "economy", "astar", []),
@@ -111,6 +174,13 @@ def test_http_server_serves_static_files_and_api():
         assert "<main id=\"app\"" in html
         tracks = json.loads(urllib.request.urlopen(base + "/api/tracks").read())
         assert len(tracks["tracks"]) == 3
+        exploration = json.loads(urllib.request.urlopen(
+            base + "/api/routes?track=circuit_01&mode=explore&source=3&destination=6"
+        ).read())
+        assert exploration["mode"] == "explore"
+        assert exploration["selected"]["path"][0] == 3
+        assert exploration["selected"]["path"][-1] == 6
+        assert len(exploration["presets"]) == 4
         request = urllib.request.Request(base + "/api/race", data=b"{}", headers={"Content-Type": "application/json"}, method="POST")
         race = json.loads(urllib.request.urlopen(request).read())
         assert race["race_id"].startswith("race-")

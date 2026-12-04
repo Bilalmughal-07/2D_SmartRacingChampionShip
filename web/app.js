@@ -31,7 +31,8 @@
   const fmt = (v, d = 1) => (v == null ? '-' : Number(v).toFixed(d));
 
   /* ---------------------------------------------------------- API -------- */
-  const store = { tracks: null, trackId: null, preset: 'balanced', algorithm: 'dijkstra', blocked: [], raceId: null, nextSeed: 1 };
+  const store = { tracks: null, trackId: null, preset: 'balanced', algorithm: 'dijkstra',
+    mode: 'race', endpoints: {}, pickEndpoint: 'source', blocked: [], raceId: null, nextSeed: 1 };
 
   async function api(path, body) {
     const opts = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
@@ -131,6 +132,8 @@
       const lbl = v.type === 'Start' && sameSpot(start, finish) ? 'S/F' : vLabel(track, v.id);
       const isVisited = visited.has(v.id);
       const ring = v.id === opts.active ? `<circle cx="${v.x}" cy="${v.y}" r="21" fill="none" stroke="#F5C518" stroke-width="2.5" filter="url(#goldglow)"/>` : '';
+      const endpointRing = opts.source === v.id || opts.destination === v.id
+        ? `<circle cx="${v.x}" cy="${v.y}" r="22" fill="none" stroke="${opts.source === v.id ? '#2DD4A0' : '#F5C518'}" stroke-width="3"/><text x="${v.x + 18}" y="${v.y - 18}" fill="${opts.source === v.id ? '#2DD4A0' : '#F5C518'}" font-family="${MONO}" font-size="13" font-weight="700">${opts.source === v.id && opts.destination === v.id ? 'A/B' : opts.source === v.id ? 'A' : 'B'}</text>` : '';
       const d = opts.dist && opts.dist[v.id] != null ? `<text x="${v.x}" y="${v.y + 30}" text-anchor="middle" stroke="#05060A" stroke-width="4" paint-order="stroke" fill="${isVisited ? '#00E5FF' : GREY}" font-family="${MONO}" font-size="10">d:${opts.dist[v.id]}</text>` : '';
       let shape;
       if (v.type === 'Start') {
@@ -152,7 +155,8 @@
           : `<circle cx="${v.x}" cy="${v.y}" r="${r}" fill="#05060A"/><circle cx="${v.x}" cy="${v.y}" r="${r}" fill="${style[0]}" stroke="${style[1]}" stroke-width="${isVisited ? 2 : 1.5}" ${isVisited ? 'filter="url(#cyanglow)"' : ''} ${inactive ? 'opacity="0.35"' : ''}/>`;
         shape += `<text x="${v.x}" y="${v.y + 3.5}" text-anchor="middle" fill="${style[2]}" font-family="${MONO}" font-size="${lbl.length > 2 ? 8.5 : 10}" font-weight="${isVisited ? 700 : 400}">${lbl}</text>`;
       }
-      nodes += `<g>${ring}${shape}${d}<title>${esc(lbl)} · ${esc(v.type)} (V${v.id})</title></g>`;
+      const vertexHit = opts.vertexClickable ? `<circle class="vertex-hit" data-vertex="${v.id}" cx="${v.x}" cy="${v.y}" r="23" fill="transparent"><title>Choose ${esc(lbl)} (V${v.id}) as ${esc(opts.pickEndpoint || 'source')}</title></circle>` : '';
+      nodes += `<g>${ring}${endpointRing}${shape}${d}${vertexHit}<title>${esc(lbl)} · ${esc(v.type)} (V${v.id})</title></g>`;
     }
     let cars = '';
     for (const c of opts.cars || []) {
@@ -232,7 +236,7 @@
   }
 
   function routeCard(track, r, opts) {
-    if (!r) return `<section class="route grow"><div class="route-head"><div class="tick" style="background:#FF3D57;"></div><span class="name">No route</span><span class="tag red">UNREACHABLE</span></div><p class="muted">The closed roads leave no legal route through every checkpoint in order. Reopen a road on the map.</p></section>`;
+    if (!r) return `<section class="route grow"><div class="route-head"><div class="tick" style="background:#FF3D57;"></div><span class="name">No route</span><span class="tag red">UNREACHABLE</span></div><p class="muted">${esc(opts.mode === 'explore' ? 'No legal route connects these vertices. Choose another endpoint or reopen a road.' : 'The closed roads leave no legal route through every checkpoint in order. Reopen a road on the map.')}</p></section>`;
     const badge = opts.primary
       ? (r.optimizes_weighted_cost ? '<span class="tag cyan">OPTIMAL</span>' : `<span class="tag gold">${r.algorithm === 'BFS' ? 'FEWEST ROADS' : 'DFS PATH'}</span>`)
       : `<span class="tag grey">${esc(r.preset.toUpperCase())} PRESET</span>`;
@@ -249,7 +253,7 @@
       </div>
       <div class="wcost"><span class="label">WEIGHTED COST${r.optimizes_weighted_cost ? '' : ' (not optimised)'}</span><span class="v">${fmt(r.weighted_cost, 3)}</span></div>
       <div class="mini-rows">
-        <div><span class="label">FUEL PLAN · 1 LAP (DP)</span><span class="${res.fuel_feasible ? 'c-green' : 'c-red'}">${res.fuel_feasible ? 'feasible' : 'infeasible'} · ${res.stops.length} stop${res.stops.length === 1 ? '' : 's'}${res.stops.length ? ' at ' + res.stops.map(s => `${vLabel(track, s.vertex_id)} +${s.buy}`).join(', ') : ''}</span></div>
+        <div><span class="label">FUEL PLAN · ${opts.mode === 'explore' ? 'SELECTED ROUTE' : '1 LAP'} (DP)</span><span class="${res.fuel_feasible ? 'c-green' : 'c-red'}">${res.fuel_feasible ? 'feasible' : 'infeasible'} · ${res.stops.length} stop${res.stops.length === 1 ? '' : 's'}${res.stops.length ? ' at ' + res.stops.map(s => `${vLabel(track, s.vertex_id)} +${s.buy}`).join(', ') : ''}</span></div>
         <div><span class="label">NITRO DP vs GREEDY</span><span>${res.nitro_dp ? `${res.nitro_dp.value} vs ${res.nitro_greedy.value}` : 'no pickups on route'}</span></div>
         <div><span class="label">SEARCH</span><span>${esc(r.algorithm)} · ${r.counters.expanded_vertices || r.counters.visited_vertices || 0} expanded · ${r.counters.relaxed_edges || 0} relaxed · ${r.counters.heap_operations || 0} heap ops · ${fmt(r.elapsed_ms, 2)} ms</span></div>
         <div><span class="label">OBSTACLES ON ROUTE</span><span class="${r.obstacles ? 'c-gold' : ''}">${r.obstacles}</span></div>
@@ -258,10 +262,27 @@
     </section>`;
   }
 
+  function comparisonCard(r, preset, active, selected) {
+    const title = preset[0].toUpperCase() + preset.slice(1);
+    const samePath = r && selected && JSON.stringify(r.path) === JSON.stringify(selected.path);
+    return `<section class="compare-card${active ? ' active' : ''}" aria-label="${title} route">
+      <div class="compare-head"><strong>${title}</strong><span class="tag ${r ? r.resources.fuel_feasible ? 'cyan' : 'red' : 'red'}">${r ? r.resources.fuel_feasible ? 'VALID' : 'FUEL RISK' : 'UNREACHABLE'}</span></div>
+      ${r ? `<div class="compare-metrics"><span>Distance <b>${fmt(r.distance, 0)}</b></span><span>Time <b>${fmt(r.time)} s</b></span><span>Fuel <b>${fmt(r.fuel, 0)}</b></span><span>Risk <b>${fmt(r.risk)}</b></span><span>Cost <b>${fmt(r.weighted_cost, 3)}</b></span></div>
+        <div class="compare-foot"><span>${samePath ? 'Same roads' : 'Different roads'} · ${r.optimizes_weighted_cost ? 'weighted optimum' : 'cost not optimized'}</span><button class="compare-use" data-preset="${preset}" ${active ? 'disabled' : ''}>${active ? 'Selected' : 'Select'}</button></div>`
+        : '<div class="muted">No legal route under the current road closures.</div>'}
+    </section>`;
+  }
+
   async function explorer() {
     await tracks();
     const track = currentTrack();
-    const q = new URLSearchParams({ track: track.id, preset: store.preset, algorithm: store.algorithm, blocked: store.blocked.join(',') });
+    const endpoints = store.endpoints[track.id] || { source: track.start, destination: track.finish };
+    const q = new URLSearchParams({ track: track.id, preset: store.preset, algorithm: store.algorithm,
+      blocked: store.blocked.join(','), mode: store.mode });
+    if (store.mode === 'explore') {
+      q.set('source', endpoints.source);
+      q.set('destination', endpoints.destination);
+    }
     const data = await api(`/api/routes?${q}`);
     const status = Object.fromEntries(store.blocked.map(id => [id, 'Blocked']));
     const sel = data.selected;
@@ -281,10 +302,24 @@
       </div>
     </div>
   </header>
+  <div class="explorer-controls">
+    <div class="mode-tabs" role="tablist" aria-label="Planning mode">
+      <button role="tab" aria-selected="${store.mode === 'race'}" class="mode-tab${store.mode === 'race' ? ' active' : ''}" data-mode="race">Full race plan</button>
+      <button role="tab" aria-selected="${store.mode === 'explore'}" class="mode-tab${store.mode === 'explore' ? ' active' : ''}" data-mode="explore">Free exploration</button>
+    </div>
+    ${store.mode === 'explore' ? `<div class="endpoint-controls">
+      <label>Source <select id="source" class="select small">${track.vertices.filter(v => v.active).map(v => `<option value="${v.id}" ${v.id === endpoints.source ? 'selected' : ''}>${esc(vLabel(track, v.id))} · V${v.id}</option>`).join('')}</select></label>
+      <label>Destination <select id="destination" class="select small">${track.vertices.filter(v => v.active).map(v => `<option value="${v.id}" ${v.id === endpoints.destination ? 'selected' : ''}>${esc(vLabel(track, v.id))} · V${v.id}</option>`).join('')}</select></label>
+      <span class="endpoint-hint">Map click sets ${store.pickEndpoint}; <button class="pick-switch" id="pick-switch">switch to ${store.pickEndpoint === 'source' ? 'destination' : 'source'}</button> · one-lap race available</span>
+    </div>` : '<span class="mode-help">Ordered checkpoints and the official start/finish are required for racing.</span>'}
+  </div>
   <div class="main-row">
     <div class="graph-area">
       <div class="atmos" style="width:400px;height:400px;background:radial-gradient(circle, rgba(0,229,255,0.05) 0%, transparent 70%);"></div>
-      ${graphSVG(track, { route: sel ? sel.edges : [], status, clickable: true, weights: true })}
+      ${graphSVG(track, { route: sel ? sel.edges : [], status, clickable: true, weights: true,
+        source: store.mode === 'explore' ? endpoints.source : undefined,
+        destination: store.mode === 'explore' ? endpoints.destination : undefined,
+        vertexClickable: store.mode === 'explore', pickEndpoint: store.pickEndpoint })}
       <div class="legend">
         <div><span class="lg-diamond"></span>Start/Finish</div>
         <div><span class="lg-dot" style="border-color:#00E5FF;background:rgba(0,229,255,0.15);"></span>Checkpoint</div>
@@ -294,18 +329,21 @@
         <div><span class="lg-dash"></span>Shortcut</div>
       </div>
       <div class="graph-info"><span class="muted">G=(V,E)</span><span style="margin-left:10px;">|V|=${track.stats.vertices}</span><span style="margin-left:8px;">|E|=${track.stats.edges}</span>
-        <span class="hint-inline">Click a road to close or reopen it</span></div>
+        <span class="hint-inline">Click a road to close or reopen it${store.mode === 'explore' ? ' · Click a vertex to set an endpoint' : ''}</span></div>
       ${generation ? `<div class="gen-card"><div class="label c-gold">GENERATED CIRCUIT</div>
         <div>${generation.candidate_roads} candidate roads → Kruskal MST ${generation.mst_edges.length} roads → +ring, shortcuts, pit lanes</div>
         <div>Attempts: ${generation.attempts.length} · services explored ${generation.service_placement.explored} states (${generation.service_placement.pruned} pruned)</div>
         <div class="c-red">Validator rejects a broken variant (${esc(generation.rejected_example.change)}): ${esc(generation.rejected_example.errors.join('; '))}</div></div>` : ''}
     </div>
     <aside class="route-panel" aria-label="Route details">
-      ${routeCard(track, sel, { primary: true, title: 'Route A' })}
-      ${data.alternative ? routeCard(track, data.alternative, { primary: false, title: 'Route B' }) : '<section class="route dim"><div class="route-head"><div class="tick" style="background:#939CB3;"></div><span class="name">Route B</span><span class="tag grey">SAME PATH</span></div><div class="mono alt-line">Every preset chooses Route A on this circuit.</div></section>'}
+      <div class="comparison-panel"><div class="comparison-title">Compare four presets</div>
+        <p class="comparison-note">Same ${store.mode === 'race' ? 'checkpoint plan' : 'endpoints'} and road closures. Each preset has different cost weights, so compare distance, time, fuel, and risk directly.</p>
+        ${['balanced', 'speed', 'economy', 'safety'].map(p => comparisonCard(data.presets[p], p, p === store.preset, sel)).join('')}
+      </div>
+      ${routeCard(track, sel, { primary: true, title: `${store.preset[0].toUpperCase() + store.preset.slice(1)} route details`, mode: store.mode })}
       ${store.blocked.length ? `<section class="route closures"><div class="label c-red">CLOSED ROADS</div><div class="chips">${store.blocked.map(id => `<button class="chip red" data-unblock="${id}">E${id} ✕</button>`).join('')}</div></section>` : ''}
       <div class="actions">
-        <button class="btn-gold" id="start" ${sel ? '' : 'disabled'}>Start Race</button>
+        <button class="btn-gold" id="start" title="Start the selected ${store.mode === 'explore' ? 'one-lap free exploration' : 'full race'} plan" ${sel && sel.valid && sel.resources.fuel_feasible && (store.mode === 'race' || endpoints.source !== endpoints.destination) ? '' : 'disabled'}>Start Race</button>
         <button class="btn-ghost" id="recalc">Recalculate</button>
       </div>
     </aside>
@@ -316,6 +354,25 @@
   function explorerMount() {
     const go = () => render();
     app.querySelectorAll('.preset').forEach(b => b.addEventListener('click', () => { store.preset = b.dataset.preset; go(); }));
+    app.querySelectorAll('.compare-use').forEach(b => b.addEventListener('click', () => { store.preset = b.dataset.preset; go(); }));
+    app.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { store.mode = b.dataset.mode; go(); }));
+    if (store.mode === 'explore') {
+      const track = currentTrack();
+      if (!store.endpoints[track.id]) store.endpoints[track.id] = { source: track.start, destination: track.finish };
+      for (const key of ['source', 'destination']) {
+        app.querySelector(`#${key}`).addEventListener('change', e => {
+          store.endpoints[track.id][key] = Number(e.target.value); go();
+        });
+      }
+      app.querySelector('#pick-switch').addEventListener('click', () => {
+        store.pickEndpoint = store.pickEndpoint === 'source' ? 'destination' : 'source'; go();
+      });
+      app.querySelectorAll('.vertex-hit').forEach(node => node.addEventListener('click', () => {
+        store.endpoints[track.id][store.pickEndpoint] = Number(node.dataset.vertex);
+        store.pickEndpoint = store.pickEndpoint === 'source' ? 'destination' : 'source';
+        go();
+      }));
+    }
     app.querySelector('#algorithm').addEventListener('change', e => { store.algorithm = e.target.value; go(); });
     app.querySelector('#circuit').addEventListener('change', async e => {
       if (e.target.value === '__generate') {
@@ -345,7 +402,10 @@
     app.querySelector('#recalc').addEventListener('click', go);
     app.querySelector('#start').addEventListener('click', async () => {
       try {
-        const st = await api('/api/race', { track: store.trackId, preset: store.preset, algorithm: store.algorithm, blocked: store.blocked });
+        const endpoints = store.endpoints[store.trackId];
+        const st = await api('/api/race', { track: store.trackId, preset: store.preset,
+          algorithm: store.algorithm, blocked: store.blocked, mode: store.mode,
+          ...(store.mode === 'explore' ? { source: endpoints.source, destination: endpoints.destination } : {}) });
         store.raceId = st.race_id;
         location.hash = '#/race';
       } catch (err) { alert(err.message); }

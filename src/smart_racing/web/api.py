@@ -12,6 +12,7 @@ import copy
 import itertools
 import math
 import threading
+from dataclasses import replace
 from time import perf_counter
 
 from smart_racing.algorithms.astar import astar
@@ -24,6 +25,7 @@ from smart_racing.algorithms.dynamic_programming import knapsack_01
 from smart_racing.algorithms.greedy import greedy_knapsack
 from smart_racing.algorithms.mst import kruskal_mst, prim_mst
 from smart_racing.algorithms.sorting import heap_sort, merge_sort, quick_sort, top_k
+from smart_racing.config import DEFAULT_CONFIG
 from smart_racing.model.events import Event, EventType
 from smart_racing.model.graph import EdgeStatus, Track, VertexType
 from smart_racing.model.race import ChampionshipEntry
@@ -194,48 +196,78 @@ class GameAPI:
             return {"track": track_payload(track), "generation": info}
 
     # -- routes (Track Explorer) -------------------------------------------------
-    def routes(self, track_id=None, preset=None, algorithm=None, blocked=()) -> dict:
+    def routes(self, track_id=None, preset=None, algorithm=None, blocked=(),
+               source=None, destination=None, mode="race") -> dict:
         with self.lock:
             track = self._track(track_id)
             preset, algorithm = self._preset(preset), self._algorithm(algorithm)
+            if mode not in {"race", "explore"}:
+                raise APIError("mode must be race or explore")
+            if mode == "explore":
+                source = track.start_id if source is None else int(source)
+                destination = track.finish_id if destination is None else int(destination)
+                vertices = track.graph().vertices
+                if source not in vertices or not vertices[source].active:
+                    raise APIError(f"invalid source vertex {source}")
+                if destination not in vertices or not vertices[destination].active:
+                    raise APIError(f"invalid destination vertex {destination}")
+            else:
+                source, destination = track.start_id, track.finish_id
             blocked = [int(b) for b in blocked]
 
             def planner_for(name):
-                planner = RoutePlanner(track, name)
+                # Graph keeps references to Track edges. Preview closures must
+                # never leak into the authoritative circuit or later races.
+                planner = RoutePlanner(copy.deepcopy(track), name)
                 for edge_id in blocked:
                     if edge_id in planner.graph.edges:
                         planner.graph.set_edge_status(edge_id, EdgeStatus.BLOCKED)
                 return planner
 
-            planner = planner_for(preset)
-            selected = route_payload(planner.plan_checkpoints(track.start_id, algorithm=algorithm), planner, algorithm)
             presets = {}
             for name in CostModel.PRESETS:
-                other = planner_for(name)
-                presets[name] = route_payload(other.plan_checkpoints(track.start_id, algorithm=algorithm), other, algorithm)
+                planner = planner_for(name)
+                report = (planner.plan_route(source, destination, algorithm=algorithm,
+                                             checkpoint_aware=False)
+                          if mode == "explore" else
+                          planner.plan_checkpoints(source, algorithm=algorithm))
+                presets[name] = route_payload(report, planner, algorithm)
+            selected = presets[preset]
             alternative = next(
                 (r for name, r in presets.items() if name != preset and r and selected and r["path"] != selected["path"]),
                 None,
             )
             return {
-                "track": track.id, "preset": preset, "algorithm": ALGORITHMS[algorithm], "blocked": blocked,
+                "track": track.id, "preset": preset, "algorithm": ALGORITHMS[algorithm],
+                "mode": mode, "source": source, "destination": destination, "blocked": blocked,
                 "selected": selected, "alternative": alternative, "presets": presets,
                 "reachable": selected is not None,
             }
 
     # -- races (Racing screen) -------------------------------------------------------
-    def start_race(self, track_id=None, preset=None, algorithm=None, blocked=(), events=True) -> dict:
+    def start_race(self, track_id=None, preset=None, algorithm=None, blocked=(), events=True,
+                   source=None, destination=None, mode="race") -> dict:
         with self.lock:
             track = self._track(track_id)
             preset, algorithm = self._preset(preset), self._algorithm(algorithm)
-            plan = self.routes(track.id, preset, algorithm, blocked)["selected"]
+            route_data = self.routes(track.id, preset, algorithm, blocked, source, destination, mode)
+            plan = route_data["selected"]
+            if not plan or not plan["valid"] or not plan["resources"]["fuel_feasible"]:
+                raise APIError("No valid fuel-feasible race plan; reopen roads or choose another preset")
+            if mode == "explore" and route_data["source"] == route_data["destination"]:
+                raise APIError("Choose different source and destination vertices for a race")
             config = {
                 "preset": preset, "strategy": preset, "algorithm": ALGORITHMS[algorithm],
+                "source": route_data["source"], "destination": route_data["destination"],
+                "checkpoint_aware": mode == "race",
                 "player_path": plan["path"] if plan else [], "blocked_edges": [int(b) for b in blocked],
             }
-            engine = RaceEngine(copy.deepcopy(track), route_config=config, events_enabled=bool(events))
+            game_config = replace(DEFAULT_CONFIG, laps=1) if mode == "explore" else DEFAULT_CONFIG
+            engine = RaceEngine(copy.deepcopy(track), config=game_config,
+                                route_config=config, events_enabled=bool(events))
             race_id = f"race-{next(self._race_ids)}"
-            self.races[race_id] = {"engine": engine, "preset": preset, "algorithm": ALGORITHMS[algorithm]}
+            self.races[race_id] = {"engine": engine, "preset": preset,
+                                   "algorithm": ALGORITHMS[algorithm], "mode": mode}
             return self.race_state(race_id, 0)
 
     def race_state(self, race_id: str, advance: float = 0.0) -> dict:
@@ -319,7 +351,7 @@ class GameAPI:
     def _race_payload(self, race_id: str, session: dict) -> dict:
         engine: RaceEngine = session["engine"]
         track = engine.track
-        n_cp = len(track.checkpoint_ids)
+        n_cp = len(track.checkpoint_ids) if engine.checkpoint_aware else 0
         laps = engine.config.laps
         order = sorted(
             engine.racers,
@@ -350,6 +382,8 @@ class GameAPI:
         payload = {
             "race_id": race_id, "track": track.id, "track_name": track.name,
             "preset": session["preset"], "algorithm": session["algorithm"],
+            "mode": session["mode"], "source": engine.race_start_vertex,
+            "destination": engine.race_destination,
             "elapsed": _r(engine.state.elapsed, 1), "finished": engine.state.finished,
             "laps": laps, "checkpoints": n_cp, "max_fuel": engine.config.max_fuel, "max_nitro": engine.config.max_nitro,
             "racers": racers, "events": events,

@@ -17,7 +17,7 @@ This starts a local server on <http://127.0.0.1:8000> and opens the browser. Use
 | Route | Screen | What is live |
 |---|---|---|
 | `#/` | Main Menu | engine connection status, circuit count |
-| `#/explorer` | Track Explorer / Route Planner | real circuits, Dijkstra / A* / BFS / DFS routes under the four presets, refuelling DP and nitro DP-vs-greedy, search counters; click any road to close/reopen it and the route is recalculated; "Generate new circuit" runs the MST + backtracking generator and shows its validator rejection example |
+| `#/explorer` | Track Explorer / Route Planner | Full Race Plan through ordered checkpoints or Free Exploration between any two vertices; all four presets compared with distance, time, fuel, risk, cost and fuel feasibility; select a preset to highlight and race its exact path; refuelling DP, nitro DP-vs-greedy and search counters; click a road to close/reopen it and recalculate; "Generate new circuit" runs the MST + backtracking generator |
 | `#/race` | Racing Screen | full-screen game view of a fixed-step race in the real engine (events, fuel, refuelling, DNF rules, AI strategies): themed scenery per circuit (parkland / canyon / city), kerbed roads, team cars with nitro flames, follow or full-track camera, start lights, live timing tower, speedometer, fuel and checkpoint HUD, minimap, event toasts, original synthesized music and sound effects, results podium |
 | `#/lab` | Algorithm Lab | step-through traces recorded from the real implementations for Dijkstra, BFS, DFS, A*, 0/1 knapsack DP, greedy, backtracking, Prim, Kruskal, merge/quick/heap sort and the event min-heap |
 | `#/dashboard` | Championship Dashboard | the 3-circuit championship run by the engine, ranked by the selected sort (merge/quick/heap) with comparison counts, a check that all three sorts agree, size-k heap top-k, records, spec §4.6 tie-break order |
@@ -30,14 +30,16 @@ This starts a local server on <http://127.0.0.1:8000> and opens the browser. Use
 |---|---|---|
 | GET | `/api/tracks` | circuits (vertices, roads, checkpoints) |
 | GET | `/api/generate?seed=N` | generate + validate a circuit |
-| GET | `/api/routes?track=&preset=&algorithm=&blocked=1,2` | planned route, alternatives, resources, counters |
-| POST | `/api/race` | start a race `{track, preset, algorithm, blocked, events}` |
+| GET | `/api/routes?track=&preset=&algorithm=&blocked=1,2&mode=race\|explore&source=&destination=` | selected route, all four presets, resources and counters; arbitrary endpoints in explore mode |
+| POST | `/api/race` | start a race `{track, preset, algorithm, blocked, events, mode, source, destination}`; explore mode uses the selected one-lap path |
 | GET | `/api/race/<id>?advance=0.2` | advance the simulation and return the state |
 | POST | `/api/race/<id>/control` | `{action: nitro \| sprint \| refuel \| throttle}` |
 | GET | `/api/lab?algorithm=&track=&target=` | algorithm trace |
 | GET | `/api/championship?sort=&k=` | standings, top-k, sort checks, records |
 
 Tests: `tests/integration/test_web_api.py`.
+
+In Track Explorer, choose **Free exploration** and select Source and Destination from the dropdowns or click map vertices (the map click alternates between them). Choose **Full race plan** to plan the circuit's mandatory checkpoint sequence. In either mode, the four comparison cards use the same endpoints and blocked roads; **Select** makes that preset the highlighted route and **Start Race** uses it. Free exploration races are one lap from the selected source to destination. Weighted costs have different preset weights and should not be compared directly across presets.
 
 ## Racing screen controls
 

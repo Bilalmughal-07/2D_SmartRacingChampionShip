@@ -3,8 +3,8 @@
 Routes
   GET  /api/tracks
   GET  /api/generate?seed=N
-  GET  /api/routes?track=&preset=&algorithm=&blocked=1,2
-  POST /api/race                    {"track", "preset", "algorithm", "blocked", "events"}
+  GET  /api/routes?track=&preset=&algorithm=&blocked=1,2&mode=race|explore&source=&destination=
+  POST /api/race                    {"track", "preset", "algorithm", "blocked", "events", "mode", "source", "destination"}
   GET  /api/race/<id>?advance=0.1   advance the fixed-step simulation (seconds)
   POST /api/race/<id>/control       {"action": "nitro"|"sprint"|"refuel"|"throttle", "value"}
   GET  /api/lab?algorithm=&track=&source=&target=&preset=
@@ -99,12 +99,16 @@ class Handler(BaseHTTPRequestHandler):
             if method == "GET" and route == "generate":
                 return self._json(api.generate(int(q.get("seed", "1"))))
             if method == "GET" and route == "routes":
-                return self._json(api.routes(q.get("track"), q.get("preset"), q.get("algorithm"), _blocked(q.get("blocked"))))
+                return self._json(api.routes(q.get("track"), q.get("preset"), q.get("algorithm"),
+                                             _blocked(q.get("blocked")), q.get("source"),
+                                             q.get("destination"), q.get("mode", "race")))
             if route == "race":
                 if method == "POST" and len(parts) == 2:
                     body = self._body()
                     return self._json(api.start_race(body.get("track"), body.get("preset"), body.get("algorithm"),
-                                                     body.get("blocked") or [], body.get("events", True)))
+                                                     body.get("blocked") or [], body.get("events", True),
+                                                     body.get("source"), body.get("destination"),
+                                                     body.get("mode", "race")))
                 if method == "GET" and len(parts) == 3:
                     return self._json(api.race_state(parts[2], float(q.get("advance", "0"))))
                 if method == "POST" and len(parts) == 4 and parts[3] == "control":

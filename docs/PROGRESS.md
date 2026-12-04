@@ -165,6 +165,13 @@ Status: `COMPLETE` for the expanded gameplay/UI and release gates in the current
 - API: track payload carries `theme`; race payload carries active `hazards` per road.
 - Verification: checked in a browser at 1440×900 and 1280×609 on the emerald and metro circuits through to the podium, with no console errors; 115 tests passed, Ruff clean.
 
+## Web Track Explorer parity (2026-12-05)
+
+- Added Free Exploration mode with arbitrary source/destination dropdowns and click-selected map vertices, using the shared `RoutePlanner.plan_route` without mandatory checkpoints. Full Race Plan remains checkpoint-aware.
+- The web API now returns all four preset routes for the same endpoints and road state; the Explorer displays four selectable comparison cards with distance, time, fuel, risk, weighted cost, and feasibility. The selected route is highlighted and transferred to the race engine. Free Exploration launches a one-lap race from the chosen source to destination.
+- Fixed a web API graph-isolation bug: preview closures previously mutated shared track edges and could corrupt subsequent route/race requests. Each route calculation now uses an isolated track snapshot. Unreachable or fuel-infeasible race plans are rejected.
+- Verification: API integration tests cover arbitrary endpoints on all three circuits, all four presets, closure isolation, invalid endpoints, selected-path transfer, and one-lap race completion. Browser smoke exercised both planning modes, selection and race launch at 1440x900, 1280x720, and 1200x760; screenshots were inspected and comparison cards compacted to fit the smaller viewport. `python -m pytest -q`, `python -m ruff check .`, `python run_validation.py`, and `git diff --check` passed. The ZIP was not regenerated, following the user's standing preference.
+
 ## External inputs still required
 
 - Actual registration numbers, section, and group names.
