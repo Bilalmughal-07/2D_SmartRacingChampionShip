@@ -5,7 +5,8 @@ These values are frozen for the implementation and experiments.
 - 3 circuits, 2 laps per circuit, 10 mandatory ordered checkpoints per circuit.
 - 1 human racer and 3 deterministic computer opponents.
 - Maximum fuel: 100 units; initial fuel: 100.
-- Base road fuel cost: `fuelCost = distance / 3` (frozen 2026-12-04). It was tuned by simulation so that, on every circuit, every racer must refuel at least once in a 2-lap race and no racer runs dry with the default event set (`tests/integration/test_rules_fairness_fuel.py`).
+- Base road fuel cost: `fuelCost = distance / 3` (frozen 2026-12-04). It was tuned by simulation so that fuel is decisive: on every circuit each racer burns at least 75 % of a tank in a 2-lap race, at least half of the field has to stop for fuel, a racer can only skip refuelling by finishing nearly empty, and no racer runs dry with the default event set (`tests/integration/test_rules_fairness_fuel.py`).
+- Final-lap refuel rule: on the last lap a racer does not detour to a station when the fuel left already covers the rest of the lap.
 - Fuel per edge: `fuelCost * (1 + 0.1 * (difficulty - 1))`, doubled while nitro is active.
 - Fuel station purchase cap: 40 units; positive purchase stop time: 3 seconds. Racers refuel at an active station when below 25 % of the tank (the player can also request a refuel).
 - Maximum nitro: 3 charges; nitro gives 1.5x speed for 4 seconds and doubles fuel use while active.

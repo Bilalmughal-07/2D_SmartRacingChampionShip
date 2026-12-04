@@ -423,6 +423,13 @@ class RaceEngine:
         current_vertex = self.graph.vertices.get(racer.current_vertex)
         if current_vertex and current_vertex.type == VertexType.FUEL_STATION:
             return None
+        if racer.lap >= self.config.laps - 1:
+            # Final lap: no detour when the fuel left already covers the rest
+            # of the lap (otherwise a racer could U-turn to a station behind
+            # it, refuel, and repeat that loop instead of finishing).
+            rest = self._standard_plan(racer.current_vertex, racer.next_checkpoint, "balanced")
+            if rest and rest.get("path") and self.planner.path_metrics(rest["path"])["fuel"] <= racer.fuel:
+                return None
         stations = [
             vertex.id
             for vertex in self.graph.vertices.values()

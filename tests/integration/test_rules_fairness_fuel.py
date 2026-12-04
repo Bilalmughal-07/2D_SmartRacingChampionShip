@@ -24,15 +24,20 @@ def test_full_throttle_player_is_not_faster_than_normal_ai():
     assert player.edge_progress <= ai.edge_progress + 1e-9
 
 
-def test_every_racer_must_refuel_and_all_finish_on_every_circuit():
+def test_fuel_is_decisive_and_all_racers_finish_on_every_circuit():
     for track in load_tracks():
         engine = RaceEngine(track)
         results = engine.run()
         assert all(not r.dnf and r.finish_time is not None for r in results), track.id
-        for racer in engine.racers:
-            assert any(entry.startswith("refuel") for entry in racer.decision_log), (track.id, racer.id)
-        # Refuelling triggers below 25 %, so every racer burned >= 75 % of a tank.
+        # Every racer burns at least 75 % of a tank in a 2-lap race ...
         assert all(r.fuel_used >= 0.75 * engine.config.max_fuel for r in results), track.id
+        refuelled = [any(e.startswith("refuel") for e in racer.decision_log) for racer in engine.racers]
+        # ... at least half of the field has to stop for fuel ...
+        assert sum(refuelled) >= len(engine.racers) / 2, track.id
+        # ... and anyone who skips refuelling finishes nearly empty.
+        for racer, stopped in zip(engine.racers, refuelled):
+            if not stopped:
+                assert racer.fuel < 0.25 * engine.config.max_fuel, (track.id, racer.id)
 
 
 def test_stuck_racer_is_marked_dnf_instead_of_looping():
