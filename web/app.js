@@ -145,9 +145,9 @@
       <div class="atmos" style="width:400px;height:400px;background:radial-gradient(circle, rgba(0,229,255,0.05) 0%, transparent 70%);"></div>
       <svg viewBox="0 0 620 540" role="img" aria-label="Metro Loop circuit graph with 9 nodes and 13 edges">
         <defs>${glow('cyanglow', 4)}${glow('goldglow', 3)}</defs>
-        ${ring.map(e => line(e, 'stroke="#1A1D28" stroke-width="2.5"')).join('')}
-        ${line([310, 50, 310, 270], 'stroke="#1A1D28" stroke-width="2" stroke-dasharray="6 4"')}
-        ${cross.map(e => line(e, 'stroke="#1A1D28" stroke-width="2"')).join('')}
+        ${ring.map(e => line(e, 'stroke="#565F76" stroke-width="2.5"')).join('')}
+        ${line([310, 50, 310, 270], 'stroke="#565F76" stroke-width="2" stroke-dasharray="6 4"')}
+        ${cross.map(e => line(e, 'stroke="#565F76" stroke-width="2"')).join('')}
         <g id="optimal">${optimal.map(e => line(e, 'stroke="#00E5FF" stroke-width="3" filter="url(#cyanglow)"')).join('')}</g>
         ${line([70, 270, 130, 410], 'stroke="#FF3D57" stroke-width="2.5" stroke-dasharray="8 6"')}
 
@@ -266,22 +266,23 @@
     <div class="atmos" style="width:500px;height:500px;background:radial-gradient(circle, rgba(0,229,255,0.03) 0%, transparent 70%);"></div>
     <svg viewBox="0 0 760 620" role="img" aria-label="Live track view showing race positions">
       <defs>${glow('playerglow', 6, 100)}</defs>
-      ${ring.map(([a, b, c, d]) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#1A1D28" stroke-width="6" stroke-linecap="round"/>`).join('')}
+      ${ring.map(([a, b, c, d]) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#565F76" stroke-width="6" stroke-linecap="round"/>`).join('')}
       <line x1="180" y1="480" x2="110" y2="300" stroke="#FF3D57" stroke-width="6" stroke-linecap="round" stroke-dasharray="12 8"/>
-      <line x1="380" y1="40" x2="380" y2="300" stroke="#1A1D28" stroke-width="3" stroke-dasharray="8 6"/>
-      <line x1="580" y1="110" x2="380" y2="300" stroke="#1A1D28" stroke-width="3"/>
-      <line x1="380" y1="300" x2="580" y2="480" stroke="#1A1D28" stroke-width="3"/>
-      <line x1="380" y1="300" x2="180" y2="480" stroke="#1A1D28" stroke-width="3"/>
+      <line x1="380" y1="40" x2="380" y2="300" stroke="#565F76" stroke-width="3" stroke-dasharray="8 6"/>
+      <line x1="580" y1="110" x2="380" y2="300" stroke="#565F76" stroke-width="3"/>
+      <line x1="380" y1="300" x2="580" y2="480" stroke="#565F76" stroke-width="3"/>
+      <line x1="380" y1="300" x2="180" y2="480" stroke="#565F76" stroke-width="3"/>
 
       <text x="106" y="412" text-anchor="middle" fill="#FF3D57" font-family="${MONO}" font-size="11" font-weight="700" letter-spacing="1.5" transform="rotate(-69 106 412)">BLOCKED</text>
 
+      <g fill="#05060A"><circle cx="580" cy="110" r="11"/><circle cx="180" cy="110" r="11"/><circle cx="580" cy="480" r="11"/><circle cx="650" cy="300" r="10"/></g>
       <g fill="rgba(0,229,255,0.1)" stroke="#00E5FF" stroke-width="1.5">
         <circle cx="580" cy="110" r="11"/><circle cx="180" cy="110" r="11"/><circle cx="580" cy="480" r="11"/>
       </g>
       <circle cx="650" cy="300" r="10" fill="rgba(45,212,160,0.1)" stroke="#2DD4A0" stroke-width="1.5"/>
       <text x="670" y="305" fill="#2DD4A0" font-family="${MONO}" font-size="11">FUEL</text>
 
-      <rect x="346" y="274" width="24" height="22" fill="none" stroke="#F5C518" stroke-width="1" stroke-dasharray="3 2"/>
+      <rect x="346" y="274" width="24" height="22" fill="#05060A" stroke="#F5C518" stroke-width="1" stroke-dasharray="3 2"/>
       <text x="358" y="290" text-anchor="middle" fill="#F5C518" font-family="${MONO}" font-size="11" font-weight="700">N</text>
 
       ${car(540, 150, 14, 2)}${car(440, 260, 13, 3)}${car(560, 440, 13, 4)}
@@ -289,7 +290,7 @@
       <rect x="466" y="360" width="24" height="24" fill="#F5C518" transform="rotate(45 478 372)" filter="url(#playerglow)"/>
       <text x="478" y="376" text-anchor="middle" fill="#05060A" font-family="${MONO}" font-size="11" font-weight="700">P</text>
 
-      <rect x="366" y="26" width="28" height="28" fill="none" stroke="#F5C518" stroke-width="1.5" transform="rotate(45 380 40)"/>
+      <rect x="366" y="26" width="28" height="28" fill="#05060A" stroke="#F5C518" stroke-width="1.5" transform="rotate(45 380 40)"/>
       <text x="380" y="44" text-anchor="middle" fill="#F5C518" font-family="${MONO}" font-size="10">S/F</text>
     </svg>
 
@@ -381,24 +382,24 @@
 
     const edgeSvg = edges.map(([a, b, c, d, w, lx, ly, kind]) => {
       const k = showState ? kind : '';
-      const stroke = k === 'path' ? '#00E5FF' : k === 'explore' ? '#F5C518' : '#1A1D28';
+      const stroke = k === 'path' ? '#00E5FF' : k === 'explore' ? '#F5C518' : '#565F76';
       const extra = k === 'path' ? 'filter="url(#cyanglow2)"' : k === 'explore' ? 'stroke-dasharray="8 4" filter="url(#goldglow2)"' : '';
       const lc = k === 'path' ? '#00E5FF' : k === 'explore' ? '#F5C518' : '#939CB3';
       return `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${stroke}" stroke-width="3" ${extra}/>
-        <text x="${lx}" y="${ly}" fill="${lc}" font-family="${MONO}" font-size="11" text-anchor="middle">${w}</text>`;
+        <text x="${lx}" y="${ly}" stroke="#05060A" stroke-width="4" paint-order="stroke" fill="${lc}" font-family="${MONO}" font-size="11" text-anchor="middle">${w}</text>`;
     }).join('');
 
     const visitedSvg = visited.map(([x, y, n, d, glowOn]) => showState
       ? `<circle cx="${x}" cy="${y}" r="20" fill="#05060A"/><circle cx="${x}" cy="${y}" r="20" fill="rgba(0,229,255,0.12)" stroke="#00E5FF" stroke-width="2" ${glowOn ? 'filter="url(#cyanglow2)"' : ''}/>
          <text x="${x}" y="${y + 5}" text-anchor="middle" fill="#00E5FF" font-family="${MONO}" font-size="13" font-weight="700">${n}</text>
-         <text x="${x}" y="${y + 34}" text-anchor="middle" fill="#00E5FF" font-family="${MONO}" font-size="11">${d}</text>`
+         <text x="${x}" y="${y + 34}" text-anchor="middle" stroke="#05060A" stroke-width="4" paint-order="stroke" fill="#00E5FF" font-family="${MONO}" font-size="11">${d}</text>`
       : `<circle cx="${x}" cy="${y}" r="18" fill="#05060A" stroke="#939CB3" stroke-width="1.5"/>
          <text x="${x}" y="${y + 5}" text-anchor="middle" fill="#939CB3" font-family="${MONO}" font-size="13">${n}</text>`).join('');
 
     const unvisitedSvg = unvisited.map(([x, y, n]) => `
       <circle cx="${x}" cy="${y}" r="18" fill="#05060A" stroke="#939CB3" stroke-width="1.5"/>
       <text x="${x}" y="${y + 5}" text-anchor="middle" fill="#939CB3" font-family="${MONO}" font-size="13">${n}</text>
-      ${showState ? `<text x="${x}" y="${y + 32}" text-anchor="middle" fill="#939CB3" font-family="${MONO}" font-size="11">d:&infin;</text>` : ''}`).join('');
+      ${showState ? `<text x="${x}" y="${y + 32}" text-anchor="middle" stroke="#05060A" stroke-width="4" paint-order="stroke" fill="#939CB3" font-family="${MONO}" font-size="11">d:&infin;</text>` : ''}`).join('');
 
     return `<svg viewBox="0 0 680 480" role="img" aria-label="${showState ? 'Graph mid-Dijkstra execution' : 'Track graph'}">
       <defs>${glow('cyanglow2', 4)}${glow('goldglow2', 5)}</defs>
