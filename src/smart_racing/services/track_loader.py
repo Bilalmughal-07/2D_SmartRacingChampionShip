@@ -6,6 +6,9 @@ from pathlib import Path
 from smart_racing.model.graph import Edge, Track, Vertex, VertexType
 
 TRACK_DIR = Path(__file__).resolve().parents[1] / "tracks"
+FUEL_DISTANCE_RATIO = 3.0
+OBSTACLES_PER_TRACK = 3
+OBSTACLE_PENALTY = 3.0
 
 
 def _edge(edges, edge_id, source, target, distance, difficulty=2, shortcut=False, directed=False):
@@ -16,7 +19,9 @@ def _edge(edges, edge_id, source, target, distance, difficulty=2, shortcut=False
             target,
             float(distance),
             float(distance) / 4.0,
-            float(distance) / 12.0,
+            # Frozen fuel rule: fuelCost = distance / 3 (tuned so every racer
+            # must refuel at least once in a 2-lap race; see docs/game_rules.md).
+            float(distance) / FUEL_DISTANCE_RATIO,
             max(1, min(5, difficulty)),
             is_shortcut=shortcut,
             directed=directed,
@@ -46,6 +51,7 @@ def _finalize(index, name, theme, vertices, edges, checkpoints, finish, descript
     for order, vertex_id in enumerate(checkpoints, 1):
         vertices[vertex_id].type = VertexType.CHECKPOINT
         vertices[vertex_id].checkpoint_order = order
+    place_static_obstacles(vertices, edges, {0, finish}, rotate=5 * index)
     return Track(
         f"circuit_{index:02d}",
         name,
@@ -60,6 +66,18 @@ def _finalize(index, name, theme, vertices, edges, checkpoints, finish, descript
         description=description,
         theme=theme,
     )
+
+
+def place_static_obstacles(vertices, edges, forbidden: set[int], rotate: int = 0):
+    """Put OBSTACLE_PENALTY on roads chosen by graph-aware backtracking."""
+    from smart_racing.algorithms.backtracking import place_obstacles_backtracking
+    from smart_racing.model.graph import Graph
+
+    result = place_obstacles_backtracking(Graph(vertices, edges), OBSTACLES_PER_TRACK, forbidden, min_gap=2, rotate=rotate)
+    chosen = set(result.placements) if result.valid else set()
+    for edge in edges:
+        edge.obstacle_penalty = OBSTACLE_PENALTY if edge.id in chosen else 0.0
+    return result
 
 
 def _emerald_loop() -> Track:

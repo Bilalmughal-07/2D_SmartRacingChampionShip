@@ -98,28 +98,28 @@ class RoutePlanner:
         if normalized == "dijkstra":
             return dijkstra(self.graph, source, target, edge_cost=cost)
         if normalized == "astar":
+            # Admissible, consistent lower bound: straight-line length times the
+            # smallest cost-per-unit-length over all roads. Computed once per
+            # search (O(E)) instead of on every heuristic call.
+            min_ratio = min(
+                (
+                    cost(edge)
+                    / max(
+                        math.hypot(
+                            self.graph.vertices[edge.from_id].x - self.graph.vertices[edge.to_id].x,
+                            self.graph.vertices[edge.from_id].y - self.graph.vertices[edge.to_id].y,
+                        ),
+                        1e-9,
+                    )
+                    for edge in self.graph.edges.values()
+                    if edge.distance > 0
+                ),
+                default=0.0,
+            )
 
             def heuristic(a, b):
                 va, vb = self.graph.vertices[a], self.graph.vertices[b]
-                straight = math.hypot(va.x - vb.x, va.y - vb.y)
-                min_ratio = min(
-                    (
-                        cost(edge)
-                        / max(
-                            math.hypot(
-                                self.graph.vertices[edge.from_id].x
-                                - self.graph.vertices[edge.to_id].x,
-                                self.graph.vertices[edge.from_id].y
-                                - self.graph.vertices[edge.to_id].y,
-                            ),
-                            1e-9,
-                        )
-                        for edge in self.graph.edges.values()
-                        if edge.distance > 0
-                    ),
-                    default=0.0,
-                )
-                return straight * min_ratio
+                return math.hypot(va.x - vb.x, va.y - vb.y) * min_ratio
 
             return astar(self.graph, source, target, edge_cost=cost, heuristic=heuristic)
         raise ValueError("algorithm must be bfs, dfs, dijkstra or astar")

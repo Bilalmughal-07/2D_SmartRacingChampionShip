@@ -432,15 +432,26 @@ class RaceEngine:
         for station_id in stations:
             result = dijkstra(self.graph, racer.current_vertex, station_id, edge_cost=lambda edge: edge.distance)
             if result.path:
-                candidates.append((len(result.path), result.cost, station_id, result.path))
+                needed = self.planner.path_metrics(result.path)["fuel"]
+                affordable = needed <= racer.fuel + 1e-9
+                candidates.append((not affordable, result.cost, station_id, result.path))
         if not candidates:
             return None
         if racer.strategy_type == RacerStrategy.FIXED_ROUTE:
+            # "First eligible station": the earliest station still AHEAD on
+            # the stored route that the remaining fuel can reach. Stations
+            # already passed rank last, which prevents driving back to an
+            # early station and looping between it and the route.
             route = self.ai_routes.get(racer.id, [])
-            ordered = {vertex_id: index for index, vertex_id in enumerate(route)}
-            candidates.sort(key=lambda item: (ordered.get(item[2], 10_000), item[0], item[2]))
+            here = racer.planned_route_index
+            ahead = {}
+            for index, vertex_id in enumerate(route):
+                if index >= here and vertex_id not in ahead:
+                    ahead[vertex_id] = index
+            candidates.sort(key=lambda item: (item[0], ahead.get(item[2], 10_000), item[1], item[2]))
         else:
-            candidates.sort(key=lambda item: (item[1], item[2]))
+            # Nearest reachable station (by road distance), affordable first.
+            candidates.sort(key=lambda item: (item[0], item[1], item[2]))
         path = candidates[0][3]
         return {"path": path, "fuel_detour": True}
 
@@ -624,10 +635,13 @@ class RaceEngine:
         else:
             plan = self._choose_plan(racer)
             if not plan or len(plan["path"]) < 2:
-                racer.waiting += dt
-                racer.decision_log.append("wait_no_route")
-                if self.scheduler.next_time() is None and racer.waiting > 10:
-                    racer.dnf = True
+                # Recovery rule (identical for every racer): wait in place for
+                # a scheduled event to reopen a road; elapsed time keeps
+                # counting. DNF after STALL_NO_ROUTE seconds with nothing
+                # pending, or after STALL_LIMIT seconds in any case.
+                self._stall(racer, dt, "wait_no_route")
+                if (racer.stalled >= self.STALL_NO_ROUTE and self.scheduler.next_time() is None) or racer.stalled >= self.STALL_LIMIT:
+                    self._mark_dnf(racer, "dnf_no_route")
                 return
             racer.current_path = plan["path"]
             racer.current_edge_index = 0
@@ -652,6 +666,16 @@ class RaceEngine:
                     or (racer.strategy_type == RacerStrategy.MIN_DISTANCE and edge.effective_time() >= 10)
                 )
             )
+            if (
+                not racer.is_human
+                and not racer.sprint_active
+                and racer.sprint_cooldown <= 0
+                and racer.fuel > self.config.max_fuel * 0.5
+                and (edge.is_shortcut if racer.strategy_type == RacerStrategy.SHORTCUT else edge.distance >= 12)
+            ):
+                # AI racers use the same sprint ability as the player under a
+                # fixed rule: SHORTCUT sprints on shortcuts, others on long roads.
+                self.activate_sprint(racer.id)
             if racer.manual_nitro or auto_nitro:
                 racer.nitro_charges -= 1
                 racer.nitro_uses += 1
@@ -670,7 +694,9 @@ class RaceEngine:
         if racer.sprint_active:
             speed_multiplier *= self.config.sprint_speed_multiplier
         if racer.strategy_type == RacerStrategy.HUMAN:
-            control_multiplier = max(0.25, 0.55 + (0.65 * racer.throttle) - (0.45 * racer.brake))
+            # Full throttle equals the AI's normal pace (1.0); the player gets
+            # no hidden speed advantage. Braking slows down to a 0.25 floor.
+            control_multiplier = max(0.25, 0.35 + (0.65 * racer.throttle) - (0.45 * racer.brake))
         else:
             control_multiplier = self.ai_multiplier
         if racer.active_nitro:
@@ -685,15 +711,19 @@ class RaceEngine:
         if racer.sprint_active:
             fuel_multiplier *= self.config.sprint_fuel_multiplier
         fuel = edge.effective_fuel() * fuel_multiplier
-        if racer.fuel + 1e-9 < fuel:
-            racer.waiting += dt
-            racer.decision_log.append("wait_low_fuel")
-            if (
-                racer.waiting > 5
-                and self.graph.vertices[racer.current_vertex].type != VertexType.FUEL_STATION
-            ):
-                racer.dnf = True
+        # Only the untravelled part of the road still needs fuel.
+        if racer.fuel + 1e-9 < fuel * (1.0 - racer.edge_progress):
+            self._stall(racer, dt, "wait_low_fuel")
+            vertex = self.graph.vertices[racer.current_vertex]
+            station_may_reopen = (
+                vertex.type == VertexType.FUEL_STATION and self.scheduler.next_time() is not None
+            )
+            if racer.stalled >= self.STALL_LOW_FUEL and not station_may_reopen:
+                self._mark_dnf(racer, "dnf_out_of_fuel")
+            elif racer.stalled >= self.STALL_LIMIT:
+                self._mark_dnf(racer, "dnf_out_of_fuel")
             return
+        racer.stalled = 0.0
         progress = min(1.0, dt / max(travel_time, 1e-9))
         racer.fuel -= fuel * progress
         racer.fuel_used += fuel * progress
@@ -720,6 +750,23 @@ class RaceEngine:
                         racer.planned_route_index = position + 1
                         break
             self._consume_vertex_actions(racer)
+
+    # Recovery-rule constants (seconds of simulated time), same for all racers.
+    STALL_NO_ROUTE = 10.0
+    STALL_LOW_FUEL = 5.0
+    STALL_LIMIT = 60.0
+
+    def _stall(self, racer: Racer, dt: float, reason: str) -> None:
+        """Count time a racer cannot move; elapsed race time keeps running."""
+        racer.stalled += dt
+        racer.total_time += dt
+        if not racer.decision_log or racer.decision_log[-1] != reason:
+            racer.decision_log.append(reason)
+
+    def _mark_dnf(self, racer: Racer, reason: str) -> None:
+        racer.dnf = True
+        racer.decision_log.append(reason)
+        self.state.event_log.append(f"t={self.state.elapsed:.1f}: racer {racer.id} DNF ({reason[4:].replace('_', ' ')})")
 
     def _player(self) -> Racer | None:
         return next((racer for racer in self.racers if racer.is_human), None)
