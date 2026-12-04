@@ -1,35 +1,47 @@
 # Smart Racing Championship — Web Frontend
 
-A static frontend prototype of the five game screens, built from the "Pit Wall Lux" design (Claude Design artifact, artboards `Main`, `TrackExplorer`, `RacingScreen`, `AlgorithmLab`, `ChampionshipDashboard`).
-
-Plain HTML, CSS and JavaScript — no build step and no dependencies. Fonts (Syne, DM Sans, Space Mono) load from Google Fonts.
+The five game screens in the "Pit Wall Lux" design, driven by the Python game through a small JSON API. Routes, live races, algorithm traces and championship standings all come from the same planner, race engine, algorithms and scoring code as the Arcade game — the web app is another view of the authoritative implementation, not a copy.
 
 ## Run
 
-Any static file server works. From the repository root:
+From the repository root (Python 3.11+, no extra packages needed for the web app):
 
 ```powershell
-python -m http.server 8000 --directory web
+python run_web.py
 ```
 
-Then open <http://localhost:8000>. Opening `web/index.html` directly from disk also works.
+This starts a local server on <http://127.0.0.1:8000> and opens the browser. Use `--port` to change the port and `--no-browser` to skip opening a tab. Opening `index.html` directly without the server shows a "start the server" message, because every screen needs live data.
 
-## Screens and routes
+## Screens
 
-| Route | Screen | Interactive parts |
+| Route | Screen | What is live |
 |---|---|---|
-| `#/` | Main Menu | navigation cards |
-| `#/explorer` | Track Explorer / Route Planner | strategy preset toggle, Recalculate (re-pulses the route), Start Race |
-| `#/race` | Racing Screen | live race clock |
-| `#/lab` | Algorithm Lab | algorithm list, step back/forward, play/pause, speed slider |
-| `#/dashboard` | Championship Dashboard | — |
+| `#/` | Main Menu | engine connection status, circuit count |
+| `#/explorer` | Track Explorer / Route Planner | real circuits, Dijkstra / A* / BFS / DFS routes under the four presets, refuelling DP and nitro DP-vs-greedy, search counters; click any road to close/reopen it and the route is recalculated; "Generate new circuit" runs the MST + backtracking generator and shows its validator rejection example |
+| `#/race` | Racing Screen | a fixed-step race in the real engine (events, fuel, refuelling, DNF rules, AI strategies); nitro / sprint / refuel controls, pause, ×1/×2/×4 simulation speed, results |
+| `#/lab` | Algorithm Lab | step-through traces recorded from the real implementations for Dijkstra, BFS, DFS, A*, 0/1 knapsack DP, greedy, backtracking, Prim, Kruskal, merge/quick/heap sort and the event min-heap |
+| `#/dashboard` | Championship Dashboard | the 3-circuit championship run by the engine, ranked by the selected sort (merge/quick/heap) with comparison counts, a check that all three sorts agree, size-k heap top-k, records, spec §4.6 tie-break order |
 
-## Notes
+## API
 
-- All values are static mock data copied from the artboards (Metro Loop graph, Dijkstra at step 8/23, season standings). The frontend is not yet connected to the Python game engine.
-- Only Dijkstra has a step-through snapshot in the mock data; other algorithms show their description and an empty graph with a note.
-- Secondary text uses `#939CB3` instead of the design's Pitlane Grey `#5A6175`, which only reached about 3:1 contrast on the `#05060A` background; the new grey is about 7.4:1 (7:1 on carbon panels). The blocked Route B card is faded to 60% instead of 40% so its text stays legible.
-- Road lines use `#565F76` instead of the border colour `#1A1D28` so the track graph is visible (about 3.2:1 against the background); hollow markers have a solid backing and Lab labels a dark outline so the brighter roads never run through text.
-- Typography is scaled about 22% above the 1440×900 artboards for readability; category labels are at least 12 px.
-- Layout is desktop-first: tested at 1440×900 and the 1200×760 minimum, with narrower sidebars below 1440 px and tighter menu spacing on short screens.
-- The dashboard's tie-breaking tags follow the project specification §4.6 (most wins → lowest sum of finishing positions → best fastest lap → lower racer ID), replacing the design's placeholder order (Most Wins, Best Finish, Avg Time, Fuel Eff.).
+`src/smart_racing/web/api.py` (logic, unit-tested) and `src/smart_racing/web/server.py` (standard-library HTTP, bound to 127.0.0.1):
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/tracks` | circuits (vertices, roads, checkpoints) |
+| GET | `/api/generate?seed=N` | generate + validate a circuit |
+| GET | `/api/routes?track=&preset=&algorithm=&blocked=1,2` | planned route, alternatives, resources, counters |
+| POST | `/api/race` | start a race `{track, preset, algorithm, blocked, events}` |
+| GET | `/api/race/<id>?advance=0.2` | advance the simulation and return the state |
+| POST | `/api/race/<id>/control` | `{action: nitro \| sprint \| refuel \| throttle}` |
+| GET | `/api/lab?algorithm=&track=&target=` | algorithm trace |
+| GET | `/api/championship?sort=&k=` | standings, top-k, sort checks, records |
+
+Tests: `tests/integration/test_web_api.py`.
+
+## Design notes
+
+- Typography is scaled about 22% above the 1440×900 artboards; category labels are at least 12 px.
+- Secondary text uses `#939CB3` (about 7.4:1 on the background) instead of the design's `#5A6175` (about 3:1); roads use `#565F76`; hollow markers have a solid backing and labels a dark outline so roads never run through text.
+- The dashboard's tie-breaking tags follow the project specification §4.6 (most wins → lowest sum of finishing positions → best fastest lap → lower racer ID).
+- Desktop-first layout, tested at 1440×900 and 1200×760.
