@@ -1,0 +1,33 @@
+# Smart Racing Championship — Web Frontend
+
+A static frontend prototype of the five game screens, built from the "Pit Wall Lux" design (Claude Design artifact, artboards `Main`, `TrackExplorer`, `RacingScreen`, `AlgorithmLab`, `ChampionshipDashboard`).
+
+Plain HTML, CSS and JavaScript — no build step and no dependencies. Fonts (Syne, DM Sans, Space Mono) load from Google Fonts.
+
+## Run
+
+Any static file server works. From the repository root:
+
+```powershell
+python -m http.server 8000 --directory web
+```
+
+Then open <http://localhost:8000>. Opening `web/index.html` directly from disk also works.
+
+## Screens and routes
+
+| Route | Screen | Interactive parts |
+|---|---|---|
+| `#/` | Main Menu | navigation cards |
+| `#/explorer` | Track Explorer / Route Planner | strategy preset toggle, Recalculate (re-pulses the route), Start Race |
+| `#/race` | Racing Screen | live race clock |
+| `#/lab` | Algorithm Lab | algorithm list, step back/forward, play/pause, speed slider |
+| `#/dashboard` | Championship Dashboard | — |
+
+## Notes
+
+- All values are static mock data copied from the artboards (Metro Loop graph, Dijkstra at step 8/23, season standings). The frontend is not yet connected to the Python game engine.
+- Only Dijkstra has a step-through snapshot in the mock data; other algorithms show their description and an empty graph with a note.
+- Typography is scaled about 22% above the 1440×900 artboards for readability; category labels are at least 12 px.
+- Layout is desktop-first: tested at 1440×900 and the 1200×760 minimum, with narrower sidebars below 1440 px and tighter menu spacing on short screens.
+- The design's tie-breaking tags (Most Wins, Best Finish, Avg Time, Fuel Eff.) differ from the project specification §4.6 (wins, sum of finishing positions, best fastest lap, racer ID); align them before submission.

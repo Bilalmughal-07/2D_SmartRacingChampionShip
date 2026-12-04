@@ -144,6 +144,12 @@ Status: `COMPLETE` for the expanded gameplay/UI and release gates in the current
 - Every Arcade screen now re-lays out on resize (base-view handler). Fixed overlaps found at 1100x640: dashboard title vs toolbar (title auto-shrinks), Algorithm Lab inspector/inputs (lines shown only when they fit), Quick Race options (2x2 grid on short windows), results subtitle.
 - Verification: measured the real maximised client area (1280x729) on the 150 % display, rendered every screen there and at 1100x640; 80 tests passed (3 new in `tests/unit/test_window_fit.py`), Ruff clean.
 
+## Web frontend prototype (2026-12-04)
+
+- Added `web/` (HTML/CSS/vanilla JS, hash routing): Main Menu, Track Explorer, Racing Screen, Algorithm Lab and Championship Dashboard implemented from the "Pit Wall Lux" Claude Design artboards, with fonts scaled ~22% up, SVG glow filters on graph views, no border-radius, and static mock data from the designs.
+- Verified in Chromium at 1440x900 and 1200x760: no page overflow and no console errors on any route; Lab playback and algorithm selection, Explorer presets and the race clock work.
+- Not yet wired to the Python engine. Design tie-break tags differ from spec §4.6 (noted in `web/README.md`).
+
 ## External inputs still required
 
 - Actual registration numbers, section, and group names.
