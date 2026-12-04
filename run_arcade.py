@@ -2,12 +2,17 @@ from __future__ import annotations
 
 import argparse
 import sys
+import warnings
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
-from smart_racing.arcade_ui import ArcadeApp
-from smart_racing.services.track_loader import load_tracks
+# Arcade warns that draw_text is slow; it is harmless for this UI, so keep
+# the console clean instead of showing it as if it were an error.
+warnings.filterwarnings("ignore", message="draw_text is an extremely slow function")
+
+from smart_racing.arcade_ui import ArcadeApp  # noqa: E402
+from smart_racing.services.track_loader import load_tracks  # noqa: E402
 
 
 def main() -> None:
