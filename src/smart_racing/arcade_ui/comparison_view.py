@@ -613,7 +613,7 @@ class AlgorithmComparisonView(ArcadeView):
             px, py = point(vertex)
             color = CORAL if vertex.id == self.target_id else EMERALD if vertex.id == self.source_id else AMBER if vertex.id == current else (99, 117, 139)
             arcade.draw_circle_filled(px, py, 5, color)
-        _text(f"Current vertex: V{current if current is not None else '—'}", left, bottom + 4, 9, WHITE)
+        _text(f"Current vertex: V{current if current is not None else '-'}", left, bottom + 4, 9, WHITE)
 
     def _draw_resource_side(self, item, left, bottom, width, height):
         result = item["result"]

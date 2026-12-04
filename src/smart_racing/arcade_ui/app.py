@@ -136,7 +136,7 @@ class ArcadeApp(arcade.Window):
         super().__init__(
             width=window_width,
             height=window_height,
-            title="Smart Racing Championship — Arcade",
+            title="Smart Racing Championship - Arcade",
             # An explicit smoke/test size must be respected even when a prior
             # user session persisted fullscreen=True. Normal launches still
             # honour the saved fullscreen preference when no size is supplied.
@@ -669,7 +669,7 @@ class CircuitSelectionView(ArcadeView):
             x = start_x + index * (card_width + gap)
             self.draw_panel(x, y, card_width, height * 0.45)
             _text(f"0{index + 1}", x + 22, y + height * 0.36, 28, CYAN, bold=True)
-            _text(track.name.split("—")[-1].strip(), x + 22, y + height * 0.30, 20, WHITE, bold=True)
+            _text(track.name.split("-")[-1].strip(), x + 22, y + height * 0.30, 20, WHITE, bold=True)
             _text(f"{len(track.vertices)} vertices  /  {len(track.edges)} roads", x + 22, y + height * 0.24, 13, MUTED)
             _text("10 ordered checkpoints", x + 22, y + height * 0.19, 13, EMERALD)
             _text("Route planning required before race", x + 22, y + height * 0.14, 12, MUTED)
@@ -1804,7 +1804,7 @@ class TrackExplorerView(ArcadeView):
         elif self.selected_vertex_id in self.graph.vertices:
             vertex = self.graph.vertices[self.selected_vertex_id]
             adjacent = ", ".join(f"E{edge.id}" for _, edge in self.graph.neighbors(vertex.id)) or "none"
-            title = f"VERTEX V{vertex.id}  {vertex.type.value}  CP{vertex.checkpoint_order or '—'}"
+            title = f"VERTEX V{vertex.id}  {vertex.type.value}  CP{vertex.checkpoint_order or '-'}"
             detail = f"Adjacent roads: {adjacent}"
         else:
             return
@@ -2071,7 +2071,7 @@ class TrackExplorerView(ArcadeView):
             _text(f"Before: {before_metrics.get('distance', 0):.1f}m  {before_metrics.get('travel_time', 0):.1f}s  fuel {before_metrics.get('fuel', 0):.1f}", left + 14, impact_y - 16, 9, MUTED, width=width - 28)
             _text(f"After:  {after_metrics.get('distance', 0):.1f}m  {after_metrics.get('travel_time', 0):.1f}s  fuel {after_metrics.get('fuel', 0):.1f}" if after else "After: recalculate required", left + 14, impact_y - 32, 9, WHITE if after else AMBER, width=width - 28)
             changed = after is not None and tuple(before.get("path", [])) != tuple(after.get("path", []))
-            _text(f"Cost {after_metrics.get('weighted_cost', 0):.3f}  •  Fuel {'YES' if after and after.get('resources', {}).get('fuel_feasible') else '—'}  •  Changed {'YES' if changed else ('NO' if after else 'PENDING')}", left + 14, impact_y - 48, 9, EMERALD if changed else (MUTED if after else AMBER), width=width - 28)
+            _text(f"Cost {after_metrics.get('weighted_cost', 0):.3f}  •  Fuel {'YES' if after and after.get('resources', {}).get('fuel_feasible') else '-'}  •  Changed {'YES' if changed else ('NO' if after else 'PENDING')}", left + 14, impact_y - 48, 9, EMERALD if changed else (MUTED if after else AMBER), width=width - 28)
         else:
             _text("Before: no route snapshot", left + 14, impact_y - 16, 9, MUTED)
             _text("After: calculate a route to compare impact", left + 14, impact_y - 32, 9, AMBER, width=width - 28)

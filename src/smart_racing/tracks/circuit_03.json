@@ -1,6 +1,6 @@
 {
   "id": "circuit_03",
-  "name": "Circuit 3 \u2014 Metro Grid",
+  "name": "Circuit 3 - Metro Grid",
   "start_id": 0,
   "finish_id": 15,
   "checkpoint_ids": [

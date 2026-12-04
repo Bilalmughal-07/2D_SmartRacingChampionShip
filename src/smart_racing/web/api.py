@@ -1,7 +1,7 @@
 """JSON API behind the web frontend.
 
 Every value returned here comes from the same planner, race engine,
-algorithms and scoring code that the Arcade game uses — the web screens are
+algorithms and scoring code that the Arcade game uses - the web screens are
 another view of the authoritative implementation, not a re-implementation.
 `GameAPI` has no HTTP code so it can be unit-tested directly.
 """
@@ -313,7 +313,7 @@ class GameAPI:
             where = self._label(track, target)
         else:
             edge = engine.graph.edges.get(target)
-            where = f"{self._label(track, edge.from_id)}–{self._label(track, edge.to_id)}" if edge else f"E{target}"
+            where = f"{self._label(track, edge.from_id)}-{self._label(track, edge.to_id)}" if edge else f"E{target}"
         return {"text": f"{time}s · {label}: {where}", "kind": kind}
 
     def _race_payload(self, race_id: str, session: dict) -> dict:
@@ -476,7 +476,7 @@ class GameAPI:
     @staticmethod
     def _label(track: Track, vertex_id) -> str:
         if vertex_id is None:
-            return "—"
+            return "-"
         v = next((x for x in track.vertices if x.id == vertex_id), None)
         if v is None:
             return f"V{vertex_id}"
@@ -616,8 +616,8 @@ class GameAPI:
                 accepted.append([a, b])
             steps.append({"op": step.operation, "edge": [a, b], "active": b, "mst": list(accepted),
                           "visited": sorted({v for e in accepted for v in e}),
-                          "text": (f"Accept {L(a)}–{L(b)} (length {step.state['weight']})" if ok
-                                   else f"Reject {L(a)}–{L(b)}: both ends already connected (would form a cycle)"),
+                          "text": (f"Accept {L(a)}-{L(b)} (length {step.state['weight']})" if ok
+                                   else f"Reject {L(a)}-{L(b)}: both ends already connected (would form a cycle)"),
                           "counters": step.counters})
         return {"title": "Prim's Algorithm" if name == "prim" else "Kruskal's Algorithm",
                 "complexity": "O(E log V)" if name == "prim" else "O(E log E)",

@@ -1,6 +1,6 @@
 """Visual design tokens for the Arcade front end.
 
-Palette: "Midnight Circuit" — a dark-first, layered-surface theme with one
+Palette: "Midnight Circuit" - a dark-first, layered-surface theme with one
 primary neon accent (cyan) and a small set of semantic accents.  Choices:
 
 * Dark-first with three surface levels (background → surface → raised) plus
@@ -90,7 +90,7 @@ def button_style(
 
     * cyan / emerald fill → **solid** button (primary action or selected tab)
     * amber / violet / rose fill → **soft** button (tinted surface, accent
-      border and accent text) — visible but calmer than a solid fill
+      border and accent text) - visible but calmer than a solid fill
     * any dark fill → **ghost** button (surface fill, hairline border that
       lights up in the accent colour on hover)
     """

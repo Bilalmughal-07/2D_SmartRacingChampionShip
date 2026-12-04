@@ -301,10 +301,10 @@ class GameApp:
             self.explorer_result["start"] = self.explorer_start_id
             self.explorer_result["destination"] = self.explorer_destination_id
             self.explorer_result["complexity"] = {
-                "BFS": "O(V + E) — minimum edge count only",
-                "DFS": "O(V + E) — traversal/path discovery only",
-                "Dijkstra": "O((V + E) log V) — exact non-negative weighted optimum",
-                "A*": "O((V + E) log V) worst case — exact with admissible heuristic",
+                "BFS": "O(V + E) - minimum edge count only",
+                "DFS": "O(V + E) - traversal/path discovery only",
+                "Dijkstra": "O((V + E) log V) - exact non-negative weighted optimum",
+                "A*": "O((V + E) log V) worst case - exact with admissible heuristic",
             }.get(self.explorer_algorithm, "")
             self.explorer_invalidated = not self.explorer_result["metrics"]["valid"]
         else:
@@ -429,7 +429,7 @@ class GameApp:
         draw_text(screen, font, "ROUTE EVIDENCE", (side.left + 24, y), (248, 250, 252))
         y += 28
         if self.explorer_invalidated:
-            draw_text(screen, self._small, "ROUTE INVALIDATED — recalculate after closure", (side.left + 24, y), (248, 113, 113))
+            draw_text(screen, self._small, "ROUTE INVALIDATED - recalculate after closure", (side.left + 24, y), (248, 113, 113))
             y += 22
         if self.explorer_result:
             result = self.explorer_result
@@ -584,7 +584,7 @@ class GameApp:
         hud = pygame.Rect(world_rect.left + 14, world_rect.top + 14, min(world_rect.width - 28, 800), 64)
         pygame.draw.rect(screen, (8, 16, 28), hud, border_radius=12)
         pygame.draw.rect(screen, (97, 120, 145), hud, 1, border_radius=12)
-        cells = [("LAP", f"{min(player.lap + 1, self.track.laps)}/{self.track.laps}"), ("POSITION", f"{position}/4"), ("NEXT GATE", f"{min(player.next_checkpoint + 1, len(self.track.checkpoint_ids))}/10"), ("TIME", f"{engine.state.elapsed:05.1f}s"), ("CIRCUIT", self.track.name.split("—")[-1].strip())]
+        cells = [("LAP", f"{min(player.lap + 1, self.track.laps)}/{self.track.laps}"), ("POSITION", f"{position}/4"), ("NEXT GATE", f"{min(player.next_checkpoint + 1, len(self.track.checkpoint_ids))}/10"), ("TIME", f"{engine.state.elapsed:05.1f}s"), ("CIRCUIT", self.track.name.split("-")[-1].strip())]
         x = hud.left + 18
         for label, value in cells:
             draw_text(screen, self._small, label, (x, hud.top + 10), (148, 163, 184))

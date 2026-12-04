@@ -1,4 +1,4 @@
-/* Smart Racing Championship — web frontend.
+/* Smart Racing Championship - web frontend.
    Five "Pit Wall Lux" screens driven by the Python game through the JSON API
    in src/smart_racing/web (start it with `python run_web.py`). Routes,
    races, algorithm traces and standings all come from the same planner,
@@ -24,11 +24,11 @@
        <feGaussianBlur in="SourceGraphic" stdDeviation="${sd}" result="blur"/>
        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
   const fmtTime = s => {
-    if (s == null) return '—';
+    if (s == null) return '-';
     const m = Math.floor(s / 60), r = s - m * 60;
     return `${String(m).padStart(2, '0')}:${r.toFixed(1).padStart(4, '0')}`;
   };
-  const fmt = (v, d = 1) => (v == null ? '—' : Number(v).toFixed(d));
+  const fmt = (v, d = 1) => (v == null ? '-' : Number(v).toFixed(d));
 
   /* ---------------------------------------------------------- API -------- */
   const store = { tracks: null, trackId: null, preset: 'balanced', algorithm: 'dijkstra', blocked: [], raceId: null, nextSeed: 1 };
@@ -104,7 +104,7 @@
       const blocked = st === 'Blocked';
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
       const dash = e.shortcut ? 'stroke-dasharray="7 5"' : '';
-      const hit = opts.clickable ? `<line class="hit" data-edge="${e.id}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="transparent" stroke-width="16"><title>Road E${e.id} ${esc(vLabel(track, e.from))}–${esc(vLabel(track, e.to))} · ${e.distance} · ${blocked ? 'BLOCKED (click to reopen)' : 'click to close'}</title></line>` : '';
+      const hit = opts.clickable ? `<line class="hit" data-edge="${e.id}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="transparent" stroke-width="16"><title>Road E${e.id} ${esc(vLabel(track, e.from))}-${esc(vLabel(track, e.to))} · ${e.distance} · ${blocked ? 'BLOCKED (click to reopen)' : 'click to close'}</title></line>` : '';
       if (blocked) {
         base += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#FF3D57" stroke-width="${roadW}" stroke-dasharray="8 6" stroke-linecap="round"/>`;
         marks += `<g stroke="#FF3D57" stroke-width="2.5"><line x1="${mx - 6}" y1="${my - 6}" x2="${mx + 6}" y2="${my + 6}"/><line x1="${mx - 6}" y1="${my + 6}" x2="${mx + 6}" y2="${my - 6}"/></g>`;
@@ -353,7 +353,7 @@
   }
 
   /* =========================================================
-     3. RACING SCREEN — full-screen game view (see race-game.js)
+     3. RACING SCREEN - full-screen game view (see race-game.js)
      ========================================================= */
   const race = { speed: 1, paused: false, timer: null, track: null, game: null, audio: null, started: false, prev: null, toasts: [] };
 
@@ -375,7 +375,7 @@
   <div class="hud top-center">
     <div class="tc-block"><span class="hud-label">LAP</span><span class="tc-big" id="lap">1</span><span class="tc-small">/${st.laps}</span></div>
     <div class="tc-timer" id="race-timer">00:00.0</div>
-    <div class="tc-block"><span class="hud-label">POS</span><span class="tc-big" id="pos">–</span><span class="tc-small">/${st.racers.length}</span></div>
+    <div class="tc-block"><span class="hud-label">POS</span><span class="tc-big" id="pos">-</span><span class="tc-small">/${st.racers.length}</span></div>
   </div>
 
   <div class="hud top-right">
@@ -401,7 +401,7 @@
         <button class="act" id="sprint"><span class="key">S</span>SPRINT</button>
         <button class="act" id="refuel"><span class="key">R</span>PIT</button>
       </div>
-      <div class="dash-row small"><span class="hud-label">BEST LAP</span><span class="dash-val c-gold" id="best">—</span></div>
+      <div class="dash-row small"><span class="hud-label">BEST LAP</span><span class="dash-val c-gold" id="best">-</span></div>
     </div>
   </div>
 
@@ -469,7 +469,7 @@
     const cps = me.laps_done >= st.laps ? st.checkpoints : me.checkpoint;
     $('cp-v').textContent = `${cps}/${st.checkpoints}`;
     $('cps').innerHTML = Array.from({ length: st.checkpoints }, (_, i) => `<div class="${i < cps ? 'on' : ''}"></div>`).join('');
-    $('best').textContent = me.best_lap != null ? fmtTime(me.best_lap) : '—';
+    $('best').textContent = me.best_lap != null ? fmtTime(me.best_lap) : '-';
     $('nitro-n').textContent = me.nitro;
     $('nitro').disabled = me.nitro <= 0 || me.nitro_active || me.finished || me.dnf;
     $('nitro').classList.toggle('active', !!me.nitro_active);
@@ -765,7 +765,7 @@
   async function dashboard() {
     const c = await api(`/api/championship?sort=${dash.sort}&k=${dash.k}`);
     const lead = c.standings[0];
-    const badge = p => `<span class="pb-badge ${p === 1 ? 'p1' : p === 2 ? 'p2' : ''}">${p ? 'P' + p : '—'}</span>`;
+    const badge = p => `<span class="pb-badge ${p === 1 ? 'p1' : p === 2 ? 'p2' : ''}">${p ? 'P' + p : '-'}</span>`;
     const rounds = c.rounds.length;
     const latest = c.latest_race;
     const cols = `52px 150px repeat(${rounds}, 1fr) 96px`;
@@ -804,7 +804,7 @@
       <div class="latest">${latest.results.map(r => `<div class="${r.position === 1 ? 'win' : ''}"><span class="n">${r.position}</span><span class="nm">${esc(r.racer)}</span><span class="t">${r.dnf ? 'DNF' : r.position === 1 ? fmtTime(r.time) : `+${r.gap}s`}</span><span class="g ${r.position === 2 ? 'c-cyan' : ''}">+${r.points}</span></div>`).join('')}</div></section>
     <section><div class="label" style="letter-spacing:2px;">CHAMPIONSHIP RECORDS</div>
       <div class="records">
-        <div><div class="n c-gold" style="text-shadow:0 0 12px rgba(245,197,24,0.25);">${c.records.fastest_lap != null ? fmtTime(c.records.fastest_lap) : '—'}</div><div class="k">Fastest Lap · ${esc(c.records.fastest_lap_by || '')}</div></div>
+        <div><div class="n c-gold" style="text-shadow:0 0 12px rgba(245,197,24,0.25);">${c.records.fastest_lap != null ? fmtTime(c.records.fastest_lap) : '-'}</div><div class="k">Fastest Lap · ${esc(c.records.fastest_lap_by || '')}</div></div>
         <div><div class="n c-cyan" style="text-shadow:0 0 12px rgba(0,229,255,0.25);">${c.records.most_wins}</div><div class="k">Most Wins · ${esc(c.records.most_wins_by)}</div></div>
         <div><div class="n c-green" style="text-shadow:0 0 12px rgba(45,212,160,0.25);">${c.records.total_points}</div><div class="k">Total Points</div></div>
         <div><div class="n c-red" style="text-shadow:0 0 12px rgba(255,61,87,0.25);">${c.records.events_fired}</div><div class="k">Events Fired</div></div>
@@ -837,7 +837,7 @@
     cleanup = [];
     const token = ++renderToken;
     const route = ROUTES[currentPath()];
-    document.title = `${route.title} — Smart Racing Championship`;
+    document.title = `${route.title} - Smart Racing Championship`;
     let html;
     try {
       html = await route.view();

@@ -118,7 +118,7 @@ def _emerald_loop() -> Track:
     )
     return _finalize(
         1,
-        "Circuit 1 — Emerald Loop",
+        "Circuit 1 - Emerald Loop",
         "emerald",
         vertices,
         edges,
@@ -179,7 +179,7 @@ def _canyon_switchbacks() -> Track:
     )
     return _finalize(
         2,
-        "Circuit 2 — Canyon Switchbacks",
+        "Circuit 2 - Canyon Switchbacks",
         "canyon",
         vertices,
         edges,
@@ -233,7 +233,7 @@ def _metro_grid() -> Track:
     checkpoints = list(range(1, 11))
     return _finalize(
         3,
-        "Circuit 3 — Metro Grid",
+        "Circuit 3 - Metro Grid",
         "metro",
         vertices,
         edges,

@@ -1,4 +1,4 @@
-/* Smart Racing Championship — game renderer for the Racing screen.
+/* Smart Racing Championship - game renderer for the Racing screen.
    Everything is procedural (no third-party art or audio): scenery, roads,
    cars, effects and the music/engine/sound effects are generated in code.
    The race itself still runs in the Python engine; this file only draws

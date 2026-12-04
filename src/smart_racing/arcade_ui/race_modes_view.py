@@ -307,7 +307,7 @@ class RaceResultsView(ArcadeView):
             y = height - 218 - index * 46
             name = {1: "Player", 2: "Navigator", 3: "Shortcut", 4: "Distance"}.get(result.get("racer_id"), f"Racer {result.get('racer_id')}")
             time = "DNF" if result.get("dnf") else f"{float(result.get('finish_time') or 0):.1f}s"
-            lap = "—" if result.get("fastest_lap") is None else f"{float(result['fastest_lap']):.1f}s"
+            lap = "-" if result.get("fastest_lap") is None else f"{float(result['fastest_lap']):.1f}s"
             status = "DNF" if result.get("dnf") else (f"+{result.get('points_awarded', 0)} pts" if self.championship else "FINISHED")
             if name == "Player":
                 arcade.draw_lbwh_rectangle_filled(left + 12, y - 10, panel_width - 24, 32, (21, 71, 85, 190))

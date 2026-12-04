@@ -267,8 +267,8 @@ def rejected_example(track: Track) -> dict:
     """Show the validator rejecting a broken variant of a generated circuit.
 
     The variant keeps the MST backbone but loses its shortcuts and its lap
-    ring road between CP1 and CP2 — i.e. what an MST without extra roads
-    looks like — so the validator must reject it.
+    ring road between CP1 and CP2 - i.e. what an MST without extra roads
+    looks like - so the validator must reject it.
     """
     broken = copy.deepcopy(track)
     cp1, cp2 = broken.checkpoint_ids[0], broken.checkpoint_ids[1]

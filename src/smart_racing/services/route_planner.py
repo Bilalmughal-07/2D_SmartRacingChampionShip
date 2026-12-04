@@ -24,10 +24,10 @@ class CostPreset:
 
 
 ALGORITHM_COMPLEXITY = {
-    "BFS": "O(V + E) — minimum edge count, not weighted cost",
-    "DFS": "O(V + E) — traversal/path discovery, not weighted cost",
-    "Dijkstra": "O((V + E) log V) — optimal for non-negative weights",
-    "A*": "O((V + E) log V) worst case — admissible weighted search",
+    "BFS": "O(V + E) - minimum edge count, not weighted cost",
+    "DFS": "O(V + E) - traversal/path discovery, not weighted cost",
+    "Dijkstra": "O((V + E) log V) - optimal for non-negative weights",
+    "A*": "O((V + E) log V) worst case - admissible weighted search",
 }
 
 

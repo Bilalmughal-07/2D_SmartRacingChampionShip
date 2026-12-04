@@ -189,7 +189,7 @@ class ChampionshipDashboardView(ArcadeView):
                 arcade.draw_lbwh_rectangle_filled(width * 0.41 + 10, y - 9, 3, 32, CYAN)
             elif index % 2 == 0:
                 arcade.draw_lbwh_rectangle_filled(width * 0.41 + 10, y - 9, width * 0.56 - 20, 32, (*RAISED, 55))
-            best = f"{entry.best_fastest_lap:.1f}s" if entry.best_fastest_lap is not None else "—"
+            best = f"{entry.best_fastest_lap:.1f}s" if entry.best_fastest_lap is not None else "-"
             _text(f"{index + 1:02d}    {entry.name:<16} {entry.total_points:>4}     {entry.wins:>2}       {entry.sum_of_finish_positions:>2}       {best}", width * 0.41 + 22, y, 12, CYAN if highlight else WHITE, bold=highlight)
         _text(f"TOP-{self.top_k}", width * 0.41 + 22, bottom + 90, 12, PURPLE, bold=True)
         _text("  ".join(f"{index + 1}. {entry.name}" for index, entry in enumerate(leaders)), width * 0.41 + 22, bottom + 68, 12, WHITE)

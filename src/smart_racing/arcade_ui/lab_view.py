@@ -257,7 +257,7 @@ class AlgorithmLabView(ArcadeView):
         if not self.step_index:
             return "Trace reset. Press RUN or NEXT to begin."
         step = self.steps[self.step_index - 1]
-        return f"Step {self.step_index}/{len(self.steps)}: {step.get('operation', 'state')} — {step.get('explanation', '')}"
+        return f"Step {self.step_index}/{len(self.steps)}: {step.get('operation', 'state')} - {step.get('explanation', '')}"
 
     def execute(self, reset: bool = False) -> None:
         if reset:
@@ -269,7 +269,7 @@ class AlgorithmLabView(ArcadeView):
         except (ValueError, KeyError, IndexError, TypeError) as exc:
             self.result, self.steps = None, []
             self.error = f"{type(exc).__name__}: {exc}"
-            self.status = "Execution error — correct the input or choose EXAMPLE INPUT."
+            self.status = "Execution error - correct the input or choose EXAMPLE INPUT."
 
     def _run_algorithm(self):
         name, graph = self.algorithm_name, self.track.graph()
@@ -640,13 +640,13 @@ class AlgorithmLabView(ArcadeView):
 
     def _structure_lines(self, state):
         if self.algorithm_name == "BFS":
-            return [f"Queue: {state.get('queue', [])}", f"Current: V{state.get('current', '—')}", f"Path edges: {max(0, len(self._result_path()) - 1)}"]
+            return [f"Queue: {state.get('queue', [])}", f"Current: V{state.get('current', '-')}", f"Path edges: {max(0, len(self._result_path()) - 1)}"]
         if self.algorithm_name == "DFS":
-            return [f"Stack: {state.get('stack', [])}", f"Current: V{state.get('vertex', '—')}", f"Cycles: {len(self._result_details().get('cycle_edges', []))}"]
+            return [f"Stack: {state.get('stack', [])}", f"Current: V{state.get('vertex', '-')}", f"Cycles: {len(self._result_details().get('cycle_edges', []))}"]
         if self.algorithm_name in {"Dijkstra", "A*"}:
-            return [f"Current: V{state.get('vertex', state.get('to', '—'))}", f"Score: {self._fmt(state.get('distance', state.get('g', '—')))}", f"Cost model: {self.preset.title()}", f"Path cost: {self._fmt(self._result_cost())}"]
+            return [f"Current: V{state.get('vertex', state.get('to', '-'))}", f"Score: {self._fmt(state.get('distance', state.get('g', '-')))}", f"Cost model: {self.preset.title()}", f"Path cost: {self._fmt(self._result_cost())}"]
         if self.algorithm_name == "Event Min-Heap":
-            return [f"Heap array: {state.get('heap', [])}", f"Event: E{state.get('event', '—')}", "Key: time, priority, sequence"]
+            return [f"Heap array: {state.get('heap', [])}", f"Event: E{state.get('event', '-')}", "Key: time, priority, sequence"]
         if self.algorithm_name in {"Merge Sort", "Quick Sort", "Heap Sort"}:
             return [f"Records: {len(state.get('values', self._result_value() if isinstance(self._result_value(), list) else []))}", "Comparator: championship total order"]
         return [f"State: {self._display(state)}", "Input remains available in the left panel."]
@@ -727,7 +727,7 @@ class AlgorithmLabView(ArcadeView):
         if not self.step_index:
             return "Trace reset. Press RUN or NEXT to begin."
         step = self.steps[self.step_index - 1]
-        return f"Step {self.step_index}/{len(self.steps)}: {step.get('operation', 'state')} — {step.get('explanation', '')}"
+        return f"Step {self.step_index}/{len(self.steps)}: {step.get('operation', 'state')} - {step.get('explanation', '')}"
 
     def on_mouse_press(self, x: float, y: float, button: int, modifiers: int):
         if button == arcade.MOUSE_BUTTON_LEFT:
