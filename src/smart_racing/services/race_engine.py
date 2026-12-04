@@ -549,6 +549,12 @@ class RaceEngine:
                 racer.exit_confirmed = False
                 return selected_plan
         if racer.strategy_type == RacerStrategy.HUMAN and self.player_route:
+            # Same refuel rule as the opponents: below 25 % the planned route
+            # detours to the nearest reachable station. A junction the player
+            # chose manually (handled above) always takes precedence.
+            detour = self._fuel_detour_plan(racer)
+            if detour is not None:
+                return detour
             planned = self._planned_player_plan(racer)
             if planned is not None:
                 return planned
@@ -896,6 +902,10 @@ class RaceEngine:
             ticks += 1
         if ticks >= max_ticks:
             self.state.finished = True
+        return self.results()
+
+    def results(self) -> list[RaceResult]:
+        """Classification of the race as it stands (final once finished)."""
         ranked = sorted(
             self.racers,
             key=lambda r: (not r.finished, r.lap * -1, r.next_checkpoint * -1, r.total_time, r.id),

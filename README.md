@@ -40,6 +40,20 @@ Launch the graphical application:
 python run_game.py
 ```
 
+Launch the web frontend (all five screens, backed by the same engine):
+
+```powershell
+python run_web.py
+```
+
+It opens <http://127.0.0.1:8000>. See [`web/README.md`](web/README.md).
+
+Generate a new circuit with the MST + backtracking pipeline:
+
+```powershell
+python run_generate_track.py --seed 7
+```
+
 Launch the final Arcade application:
 
 ```powershell
