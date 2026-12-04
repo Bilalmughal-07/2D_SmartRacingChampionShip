@@ -66,3 +66,19 @@ Source priority: the supplied `Project.pdf` is authoritative; the implementation
 - `pygame-ce` remains available for the original five-screen baseline and regression smoke; the final user-facing client is the Arcade application using `arcade==3.3.3`.
 - The Arcade menu, Explorer, Racing, Algorithm Lab, and Dashboard use the same authoritative track repository, graph, route planner, resource services, race engine, and scoring state. The earlier bridge classes remain unused compatibility code, not the active destinations.
 - The final ZIP still requires actual registration numbers, section, and group names before submission.
+
+## Update 2026-12-04 — audit gaps closed
+
+| Requirement | Source | Implementation | GUI entry | Verification | Status | Evidence |
+|---|---|---|---|---|---|---|
+| Same rules for player and AI | PDF 4.3 | full-throttle pace = AI pace; AI uses sprint by fixed rule; player gets the AI's below-25 % refuel detour (`race_engine.py`) | Racing | `test_rules_fairness_fuel.py`, `test_web_api.py` (96-config sweep run manually: 0 DNF) | VERIFIED | parity test, all racers finish |
+| Fuel decisive / refuelling | PDF 2.3, 4.3 | `fuelCost = distance / 3` (`track_loader.py`), station-ahead choice, final-lap rule | Racing HUD | `test_fuel_is_decisive_and_all_racers_finish_on_every_circuit` | VERIFIED | every racer burns >= 75 % of a tank; >= half refuel |
+| Recovery policy / DNF reachable | PDF 4.2, 4.4 | stall timer + `_mark_dnf` (`race_engine.py`), documented in `docs/game_rules.md` | Racing event feed | `test_stuck_racer_is_marked_dnf_instead_of_looping`, `test_out_of_fuel_away_from_station_is_dnf` | VERIFIED | DNF logged, elapsed time counted |
+| Static obstacles | PDF 3.3, 4.1 | `place_obstacles_backtracking`, 3 per circuit | Explorer/Racing markers | `test_each_circuit_has_spaced_static_obstacles_off_start_finish` | VERIFIED | spaced >= 2 hops, off start/finish |
+| Track generation pipeline (Challenge 1) | PDF 5.4, 8 | `services/track_generator.py`, `run_generate_track.py` | Web Explorer "Generate new circuit" | `tests/unit/test_track_generator.py` | VERIFIED | Kruskal backbone, backtracking placement, validator + playtest, rejected example |
+| Prim's MST | PDF 6 (#8) | `prim_mst` in `algorithms/mst.py` | Web Algorithm Lab | cross-check vs Kruskal, `test_web_api.py` | VERIFIED | equal total weight on random graphs |
+| Own binary heap everywhere | PDF 6 (#9, #12) | `algorithms/heap.py` used by events, Dijkstra, A*, Heap Sort, top-k | Lab / Dashboard | `test_heap_dfs_events_fixes.py` | VERIFIED | no `heapq` import in algorithms/services |
+| Quick Sort robust to input order | PDF 5.5 | seeded random pivot + 3-way partition | Dashboard/Lab | Experiment 5 (~1.8 n log n for every order) | VERIFIED | `experiment_5_sorting_topk.csv` |
+| Web frontend on the same engine | PDF 1 design principle, 2.1 | `web/`, `src/smart_racing/web/` (`run_web.py`) | all five screens | `tests/integration/test_web_api.py`, Playwright checks | VERIFIED | routes/races/traces/standings from gameplay code |
+| Five experiments per section 7 format | PDF 7 | `run_experiments.py`, `experiments/data/*.csv`, `experiments/charts/*.png`, `summary.json` | report section 7 | all verification flags true in `summary.json` | VERIFIED | sparse/dense, A* fewer/equal, exhaustive DP check, tie/cancel order, sorted/reverse/duplicate inputs, top-k vs sort |
+| Technical report PDF | PDF 9.2/9.3 | `build_report.py` (reportlab 4.4.4 pinned in dev requirements) | — | `python build_report.py` → `output/pdf/Smart_Racing_Technical_Report.pdf` | VERIFIED (group details still placeholders) | 13 pages, experiment tables + charts |

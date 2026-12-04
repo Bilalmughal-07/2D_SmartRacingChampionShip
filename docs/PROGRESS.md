@@ -150,6 +150,14 @@ Status: `COMPLETE` for the expanded gameplay/UI and release gates in the current
 - Verified in Chromium at 1440x900 and 1200x760: no page overflow and no console errors on any route; Lab playback and algorithm selection, Explorer presets and the race clock work.
 - Not yet wired to the Python engine. Design tie-break tags differ from spec §4.6 (noted in `web/README.md`).
 
+## Web integration and remaining audit gaps (2026-12-04)
+
+- Rules: player pace equals AI pace, AI uses sprint by rule, the player shares the AI's refuel detour; `fuelCost = distance / 3` makes fuel decisive; fixed-route AI refuels at the first reachable station ahead (removed a backtrack loop); final-lap racers skip needless detours; DNF recovery is now reachable (stall timer) and logged; fuel check covers only the untravelled part of a road; 3 static obstacles per circuit placed by graph-aware backtracking; A* heuristic ratio computed once per search.
+- Generator: Kruskal MST over k-nearest candidates + ring/shortcut/alternative roads + dead-end spur + backtracking pit lanes and obstacles + validator + playtest race, with rejected-candidate reporting (`run_generate_track.py`). Prim's MST added.
+- Web: `run_web.py` serves the five Pit Wall Lux screens backed by `GameAPI` (planner, engine, traces, generator, championship). Click-to-close roads with recalculation, live engine races with controls, real traces for 13 algorithms, engine-run championship with selectable sorts and top-k.
+- Experiments rewritten to the section 7 format (sparse/dense, A* fewer/equal, exhaustive DP check, two greedy counterexamples, heap ties/cancel/expiry, sorted/reverse/duplicate inputs, top-k vs sort) with data-driven findings; Quick Sort switched to a seeded random pivot after Experiment 5 showed median-of-three degrading on sorted input. Report PDF builds with tables and charts (reportlab 4.4.4 pinned).
+- Verification: 115 tests passed, Ruff clean, all `summary.json` verification flags true, 96 web race configurations with 0 DNF.
+
 ## External inputs still required
 
 - Actual registration numbers, section, and group names.

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import random
+
 from smart_racing.algorithms.heap import BinaryHeap
 
 
@@ -41,10 +43,12 @@ def merge_sort(values: list, key=default_comparator, counter=None, trace=None) -
 
 
 def quick_sort(values: list, key=default_comparator, counter=None, trace=None) -> list:
-    """Quick Sort with median-of-three pivot and three-way partitioning.
+    """Quick Sort with a seeded random pivot and three-way partitioning.
 
-    Pivot: median key of arr[lo], arr[mid], arr[hi]; this removes the O(n^2)
-    behaviour of a fixed last-element pivot on sorted / reverse-sorted input.
+    Pivot: a position drawn from a fixed-seed generator, so the expected cost
+    is O(n log n) for every input order (sorted, reverse-sorted, organ-pipe)
+    while runs stay reproducible. A median-of-three pivot was measured to
+    degrade on sorted input with this partition scheme (Experiment 5).
     Partition: Dijkstra's three-way ("Dutch national flag") split into
     < pivot | == pivot | > pivot, so duplicate-heavy inputs are not re-sorted.
     Recursion only descends into the smaller side and loops on the larger
@@ -64,21 +68,16 @@ def quick_sort(values: list, key=default_comparator, counter=None, trace=None) -
         arr[i], arr[j] = arr[j], arr[i]
         keys[i], keys[j] = keys[j], keys[i]
 
-    def median_of_three(lo, hi) -> int:
-        mid = (lo + hi) // 2
-        if less(keys[mid], keys[lo]):
-            swap(mid, lo)
-        if less(keys[hi], keys[lo]):
-            swap(hi, lo)
-        if less(keys[hi], keys[mid]):
-            swap(hi, mid)
-        return mid
+    rng = random.Random(0x5EED ^ len(arr))
+
+    def choose_pivot(lo, hi) -> int:
+        return rng.randint(lo, hi)
 
     def partition(lo, hi):
-        pivot_index = median_of_three(lo, hi)
+        pivot_index = choose_pivot(lo, hi)
         pivot = keys[pivot_index]
         if trace:
-            trace("pivot", {"pivot": arr[pivot_index], "range": (lo, hi)})
+            trace("pivot", {"pivot": arr[pivot_index], "range": (lo, hi), "rule": "seeded random"})
         lt, i, gt = lo, lo, hi
         while i <= gt:
             if trace:

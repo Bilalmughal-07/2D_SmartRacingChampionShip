@@ -696,7 +696,7 @@ class GameAPI:
                 b = state.get("right", state.get("pivot"))
                 text = f"Compare {describe(a)} with {describe(b)} using the championship comparator"
             elif operation == "pivot":
-                text = f"Pivot {describe(state['pivot'])} (median of three) on range {state['range']}"
+                text = f"Pivot {describe(state['pivot'])} (seeded random choice) on range {state['range']}"
             elif operation == "swap":
                 text = f"Swap positions {state['left']} and {state['right']}"
             elif operation == "split":

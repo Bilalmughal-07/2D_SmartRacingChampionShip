@@ -1,0 +1,9 @@
+density,vertices,bfs_min_edges_ok,dfs_components_ok,dfs_cycle_found
+sparse,100,True,True,True
+sparse,400,True,True,True
+sparse,1600,True,True,True
+sparse,6400,True,True,True
+dense,100,True,True,True
+dense,400,True,True,True
+dense,1600,True,True,True
+dense,6400,True,True,True

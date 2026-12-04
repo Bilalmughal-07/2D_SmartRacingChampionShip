@@ -14,7 +14,6 @@ data/arcade_settings.json
 data/arcade_session.json
 data/arcade_lab_export.json
 experiments/raw/
-experiments/charts/
 submission/staging/
 submission/*.zip
 tmp/

@@ -471,7 +471,7 @@
     { cat: 'PATHFINDING', items: [['dijkstra', "Dijkstra's", 'Shortest weighted path'], ['bfs', 'BFS', 'Fewest roads'], ['dfs', 'DFS', 'Cycles & dead ends'], ['astar', 'A* Search', 'Heuristic shortest path']] },
     { cat: 'OPTIMIZATION', items: [['dp', 'DP (Knapsack)', 'Optimal pickups'], ['greedy', 'Greedy', 'Benefit / cost'], ['backtracking', 'Backtracking', 'Service placement']] },
     { cat: 'MST', items: [['prim', "Prim's", 'Grow one tree'], ['kruskal', "Kruskal's", 'Union-find']] },
-    { cat: 'SORTING', items: [['merge', 'Merge Sort', 'Stable ranking'], ['quick', 'Quick Sort', 'Median-of-3 pivot'], ['heap', 'Heap Sort', 'In-place heap']] },
+    { cat: 'SORTING', items: [['merge', 'Merge Sort', 'Stable ranking'], ['quick', 'Quick Sort', 'Seeded random pivot'], ['heap', 'Heap Sort', 'In-place heap']] },
     { cat: 'EVENTS', items: [['eventheap', 'Event Min-Heap', 'Race event queue']] },
   ];
   const lab = { algo: 'dijkstra', step: 0, playing: false, speed: 50, data: null, target: '' };

@@ -1,0 +1,116 @@
+{
+  "experiment_1": {
+    "all_checks_pass": true,
+    "us_per_v_plus_e_range": [
+      0.372,
+      3.1828
+    ],
+    "finding": "Operation counts are exactly linear (a full traversal visits every vertex of the start component and examines each incident road), and runtime per (V+E) element stays within a narrow band while V+E grows about 64x, for sparse and dense graphs alike, matching O(V+E). The mild upward drift at the largest sizes comes from memory/cache effects, not extra work; DFS costs a constant factor more because it also runs its component and dead-end passes."
+  },
+  "experiment_2": {
+    "all_costs_equal": true,
+    "astar_vs_dijkstra_expansions": {
+      "circuit_01": "fewer",
+      "circuit_02": "equal",
+      "circuit_03": "equal",
+      "generated_3": "fewer",
+      "generated_8": "fewer",
+      "grid_10x10": "fewer",
+      "grid_20x20": "fewer",
+      "grid_40x40": "fewer",
+      "grid_60x60": "fewer"
+    },
+    "expansion_reduction_pct": {
+      "circuit_01": 15.0,
+      "circuit_02": 0.0,
+      "circuit_03": 0.0,
+      "generated_3": 47.6,
+      "generated_8": 47.8,
+      "grid_10x10": 6.0,
+      "grid_20x20": 4.0,
+      "grid_40x40": 3.9,
+      "grid_60x60": 5.9
+    },
+    "finding": "A* returned exactly Dijkstra's optimal cost in all 9 cases. With the admissible heuristic it expanded fewer vertices in 7, the same in 2 and more in 0 cases. The largest saving was 47.8% on generated_8; on the grids the saving was only 3.9-6.0% because the target is the far corner, so almost every vertex has f below the optimal cost and must be expanded anyway. On the hand-made circuits the weighted cost's minimum cost-per-length ratio is small, so h is weak and A* often matches Dijkstra; with h = 0 A* expands exactly like Dijkstra."
+  },
+  "experiment_3": {
+    "dp_matches_exhaustive": true,
+    "exhaustive_cases": 12,
+    "greedy_strictly_worse_named_cases": [
+      "spec example (A6/30, B5/24, C5/24; B=10)",
+      "team case 1: ratio trap (B=12)",
+      "team case 2: leftover waste (B=9)"
+    ],
+    "greedy_worse_random_cases": 8,
+    "us_per_dp_state": [
+      0.34,
+      0.302,
+      0.25,
+      0.198,
+      0.245,
+      0.275,
+      0.206,
+      0.222,
+      0.272,
+      0.24,
+      0.362,
+      0.323,
+      0.276,
+      0.23,
+      0.265,
+      0.407,
+      0.249,
+      0.322
+    ],
+    "finding": "DP matched exhaustive search on every small instance; greedy was strictly worse on the specification example and both team-created cases. DP time is proportional to the table size m x (B+1) (a roughly constant cost per state), i.e. pseudo-polynomial O(mB); greedy stays near-constant."
+  },
+  "experiment_4": {
+    "order_matches_key_sort": true,
+    "tie_order_at_t5": [
+      4,
+      2,
+      1
+    ],
+    "expected_tie_order": [
+      4,
+      2,
+      1
+    ],
+    "expiry_at_t9": [
+      5
+    ],
+    "cancelled_skipped": 1,
+    "us_per_heap_op": [
+      3.8029,
+      5.3384,
+      8.227,
+      8.4919
+    ],
+    "finding": "Extraction order always equals sorting by (triggerTime, priority, insertionSequence); equal times break by priority then sequence, a cancelled event is skipped lazily, the expiry fires at its own time. Time per heap operation grows only slowly with n, consistent with O(log n)."
+  },
+  "experiment_5": {
+    "all_rankings_agree": true,
+    "racer_id_tiebreak_ok": true,
+    "comparisons_per_nlogn_n8000": {
+      "Merge random": 0.903,
+      "Quick random": 1.834,
+      "Heap random": 1.762,
+      "Merge sorted": 0.496,
+      "Quick sorted": 1.885,
+      "Heap sorted": 1.826,
+      "Merge reverse-sorted": 0.505,
+      "Quick reverse-sorted": 1.767,
+      "Heap reverse-sorted": 1.697,
+      "Merge duplicate-heavy": 0.893,
+      "Quick duplicate-heavy": 1.837,
+      "Heap duplicate-heavy": 1.764
+    },
+    "topk_speedup_largest_n": {
+      "1": 11.66,
+      "10": 7.78,
+      "4000": 0.44,
+      "7999": 0.44
+    },
+    "finding": "All three sorts and top-k produce the same order on random, sorted, reverse-sorted and duplicate-heavy inputs. Comparisons stay proportional to n log n for every input order (the seeded random pivot keeps Quick Sort at expected O(n log n) on sorted and reverse-sorted data, where a median-of-three pivot had degraded; Merge Sort needs about half as many comparisons on presorted input). For n = 8000 a size-k heap was 7.78-11.66x faster than a full sort for k <= 10, but 0.44-0.44x as fast (i.e. slower) for k near n/2 and n: O(n log k) only wins when k is much smaller than n."
+  }
+}
