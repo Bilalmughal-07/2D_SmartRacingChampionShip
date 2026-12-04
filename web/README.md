@@ -32,4 +32,4 @@ Then open <http://localhost:8000>. Opening `web/index.html` directly from disk a
 - Road lines use `#565F76` instead of the border colour `#1A1D28` so the track graph is visible (about 3.2:1 against the background); hollow markers have a solid backing and Lab labels a dark outline so the brighter roads never run through text.
 - Typography is scaled about 22% above the 1440×900 artboards for readability; category labels are at least 12 px.
 - Layout is desktop-first: tested at 1440×900 and the 1200×760 minimum, with narrower sidebars below 1440 px and tighter menu spacing on short screens.
-- The design's tie-breaking tags (Most Wins, Best Finish, Avg Time, Fuel Eff.) differ from the project specification §4.6 (wins, sum of finishing positions, best fastest lap, racer ID); align them before submission.
+- The dashboard's tie-breaking tags follow the project specification §4.6 (most wins → lowest sum of finishing positions → best fastest lap → lower racer ID), replacing the design's placeholder order (Most Wins, Best Finish, Avg Time, Fuel Eff.).

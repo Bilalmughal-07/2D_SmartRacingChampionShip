@@ -629,7 +629,7 @@
     <section>
       <div class="label" style="letter-spacing:2px;">TIE-BREAKING PRIORITY</div>
       <div class="ties">
-        <span class="g">1. Most Wins</span><span class="c">2. Best Finish</span><span class="n2">3. Avg Time</span><span class="r">4. Fuel Eff.</span>
+        <span class="g" title="Higher number of race wins">1. Most Wins</span><span class="c" title="Lower sum of finishing positions">2. Lowest Position Sum</span><span class="n2" title="Lower best fastest-lap time">3. Best Fastest Lap</span><span class="r" title="Lower racer ID">4. Lower Racer ID</span>
       </div>
     </section>
   </aside>
