@@ -9,7 +9,7 @@
 
   const ICON = {
     back: '<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>',
-    chevron: '<svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="#5A6175" stroke-width="1.5" aria-hidden="true"><path d="M7 5l6 5-6 5"/></svg>',
+    chevron: '<svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="#939CB3" stroke-width="1.5" aria-hidden="true"><path d="M7 5l6 5-6 5"/></svg>',
     bolt: (fill, op) => `<svg width="22" height="22" viewBox="0 0 18 18" fill="${fill}" ${op ? `opacity="${op}"` : ''} aria-hidden="true"><path d="M10 2l-3 7h4l-3 7 7-9h-5l3-5z"/></svg>`,
   };
 
@@ -80,7 +80,7 @@
     <div class="menu-right">
       <span class="badge-text">DAA &mdash; FAST-NUCES ISB</span>
       <button class="icon-btn" aria-label="Settings">
-        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#5A6175" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41"/></svg>
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#939CB3" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41"/></svg>
       </button>
     </div>
   </header>
@@ -117,8 +117,8 @@
     const line = ([a, b, c, d], attrs) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" ${attrs}/>`;
     const cp = (x, y, t) => `<circle cx="${x}" cy="${y}" r="15" fill="#05060A"/><circle cx="${x}" cy="${y}" r="15" fill="rgba(0,229,255,0.15)" stroke="#00E5FF" stroke-width="1.5"/>
       <text x="${x}" y="${y + 4}" text-anchor="middle" fill="#00E5FF" font-family="${MONO}" font-size="11">${t}</text>`;
-    const v = (x, y, t) => `<circle cx="${x}" cy="${y}" r="13" fill="#0C0E15" stroke="#5A6175" stroke-width="1.5"/>
-      <text x="${x}" y="${y + 4}" text-anchor="middle" fill="#5A6175" font-family="${MONO}" font-size="10">${t}</text>`;
+    const v = (x, y, t) => `<circle cx="${x}" cy="${y}" r="13" fill="#0C0E15" stroke="#939CB3" stroke-width="1.5"/>
+      <text x="${x}" y="${y + 4}" text-anchor="middle" fill="#939CB3" font-family="${MONO}" font-size="10">${t}</text>`;
     const arrow = '<svg width="22" height="8" viewBox="0 0 20 8" aria-hidden="true"><line x1="0" y1="4" x2="20" y2="4" stroke="#00E5FF" stroke-width="1.5"/></svg>';
 
     return `
@@ -131,7 +131,7 @@
     </div>
     <div class="tb-right">
       <button class="select" aria-label="Circuit: Metro Loop">Metro Loop
-        <svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="#5A6175" stroke-width="1.5" aria-hidden="true"><path d="M3 5l3 3 3-3"/></svg>
+        <svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="#939CB3" stroke-width="1.5" aria-hidden="true"><path d="M3 5l3 3 3-3"/></svg>
       </button>
       <div class="presets" role="radiogroup" aria-label="Strategy preset">
         ${['Balanced', 'Speed', 'Economy', 'Safety'].map((p, i) =>
@@ -241,8 +241,8 @@
     const others = [['2', 'Speedy', '+1.2s'], ['3', 'Eco', '+4.8s'], ['4', 'Safe', '+9.3s']];
     const ring = [[380, 40, 580, 110], [580, 110, 650, 300], [650, 300, 580, 480], [580, 480, 380, 570],
       [380, 570, 180, 480], [110, 300, 180, 110], [180, 110, 380, 40]];
-    const car = (x, y, r, n) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#0C0E15" stroke="#5A6175" stroke-width="1.5"/>
-      <text x="${x}" y="${y + 4}" text-anchor="middle" fill="#5A6175" font-family="${MONO}" font-size="11">${n}</text>`;
+    const car = (x, y, r, n) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#0C0E15" stroke="#939CB3" stroke-width="1.5"/>
+      <text x="${x}" y="${y + 4}" text-anchor="middle" fill="#939CB3" font-family="${MONO}" font-size="11">${n}</text>`;
 
     return `
 <div class="screen">
@@ -309,7 +309,7 @@
     <div class="tel">
       <div class="label" style="margin-bottom:12px;">NITRO</div>
       <div class="nitro" aria-label="2 of 3 nitro charges">
-        <div class="on">${ICON.bolt('#F5C518')}</div><div class="on">${ICON.bolt('#F5C518')}</div><div>${ICON.bolt('#5A6175', 0.3)}</div>
+        <div class="on">${ICON.bolt('#F5C518')}</div><div class="on">${ICON.bolt('#F5C518')}</div><div>${ICON.bolt('#939CB3', 0.3)}</div>
       </div>
     </div>
     <div class="tel">
@@ -383,7 +383,7 @@
       const k = showState ? kind : '';
       const stroke = k === 'path' ? '#00E5FF' : k === 'explore' ? '#F5C518' : '#1A1D28';
       const extra = k === 'path' ? 'filter="url(#cyanglow2)"' : k === 'explore' ? 'stroke-dasharray="8 4" filter="url(#goldglow2)"' : '';
-      const lc = k === 'path' ? '#00E5FF' : k === 'explore' ? '#F5C518' : '#5A6175';
+      const lc = k === 'path' ? '#00E5FF' : k === 'explore' ? '#F5C518' : '#939CB3';
       return `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${stroke}" stroke-width="3" ${extra}/>
         <text x="${lx}" y="${ly}" fill="${lc}" font-family="${MONO}" font-size="11" text-anchor="middle">${w}</text>`;
     }).join('');
@@ -392,13 +392,13 @@
       ? `<circle cx="${x}" cy="${y}" r="20" fill="#05060A"/><circle cx="${x}" cy="${y}" r="20" fill="rgba(0,229,255,0.12)" stroke="#00E5FF" stroke-width="2" ${glowOn ? 'filter="url(#cyanglow2)"' : ''}/>
          <text x="${x}" y="${y + 5}" text-anchor="middle" fill="#00E5FF" font-family="${MONO}" font-size="13" font-weight="700">${n}</text>
          <text x="${x}" y="${y + 34}" text-anchor="middle" fill="#00E5FF" font-family="${MONO}" font-size="11">${d}</text>`
-      : `<circle cx="${x}" cy="${y}" r="18" fill="#05060A" stroke="#5A6175" stroke-width="1.5"/>
-         <text x="${x}" y="${y + 5}" text-anchor="middle" fill="#5A6175" font-family="${MONO}" font-size="13">${n}</text>`).join('');
+      : `<circle cx="${x}" cy="${y}" r="18" fill="#05060A" stroke="#939CB3" stroke-width="1.5"/>
+         <text x="${x}" y="${y + 5}" text-anchor="middle" fill="#939CB3" font-family="${MONO}" font-size="13">${n}</text>`).join('');
 
     const unvisitedSvg = unvisited.map(([x, y, n]) => `
-      <circle cx="${x}" cy="${y}" r="18" fill="#05060A" stroke="#5A6175" stroke-width="1.5"/>
-      <text x="${x}" y="${y + 5}" text-anchor="middle" fill="#5A6175" font-family="${MONO}" font-size="13">${n}</text>
-      ${showState ? `<text x="${x}" y="${y + 32}" text-anchor="middle" fill="#5A6175" font-family="${MONO}" font-size="11">d:&infin;</text>` : ''}`).join('');
+      <circle cx="${x}" cy="${y}" r="18" fill="#05060A" stroke="#939CB3" stroke-width="1.5"/>
+      <text x="${x}" y="${y + 5}" text-anchor="middle" fill="#939CB3" font-family="${MONO}" font-size="13">${n}</text>
+      ${showState ? `<text x="${x}" y="${y + 32}" text-anchor="middle" fill="#939CB3" font-family="${MONO}" font-size="11">d:&infin;</text>` : ''}`).join('');
 
     return `<svg viewBox="0 0 680 480" role="img" aria-label="${showState ? 'Graph mid-Dijkstra execution' : 'Track graph'}">
       <defs>${glow('cyanglow2', 4)}${glow('goldglow2', 5)}</defs>

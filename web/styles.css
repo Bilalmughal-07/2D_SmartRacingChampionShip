@@ -12,7 +12,7 @@
   --red: #FF3D57;
   --green: #2DD4A0;
   --white: #F0F1F4;
-  --grey: #5A6175;
+  --grey: #939CB3;
 
   --glow-gold: rgba(245, 197, 24, 0.3);
   --glow-cyan: rgba(0, 229, 255, 0.3);
@@ -271,7 +271,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
   display: flex; justify-content: space-between; align-items: baseline;
 }
 .wcost .v { font-family: var(--syne); font-weight: 800; font-size: 32px; color: var(--cyan); text-shadow: 0 0 20px var(--glow-cyan); }
-.route.dim { opacity: 0.4; }
+.route.dim { opacity: 0.6; }
 .route.dim .route-head { margin-bottom: 14px; }
 .route.dim .mono { font-size: 14px; color: var(--grey); }
 
