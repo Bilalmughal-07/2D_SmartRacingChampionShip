@@ -353,9 +353,9 @@
   }
 
   /* =========================================================
-     3. RACING SCREEN  (shell rendered once, parts updated live)
+     3. RACING SCREEN — full-screen game view (see race-game.js)
      ========================================================= */
-  const race = { speed: 2, paused: false, timer: null, track: null };
+  const race = { speed: 1, paused: false, timer: null, track: null, game: null, audio: null, started: false, prev: null, toasts: [] };
 
   async function racing() {
     await tracks();
@@ -365,71 +365,148 @@
     }
     const st = await api(`/api/race/${store.raceId}?advance=0`);
     race.track = store.tracks.find(t => t.id === st.track);
+    race.initial = st;
     return `
-<div class="screen racing">
-  <aside class="tower" aria-label="Timing tower">
-    <div class="race-head"><div class="label" style="letter-spacing:2px;margin-bottom:4px;">${esc(st.track_name.toUpperCase())}</div>
-      <div class="lap"><span class="s">LAP</span><span class="big" id="lap">1</span><span class="s muted">/${st.laps}</span></div></div>
-    <div class="timer" id="race-timer">00:00.0</div>
-    <div id="positions"></div>
-    <div class="strategy"><div class="label" style="margin-bottom:6px;">STRATEGY</div><span class="val">${esc(st.preset[0].toUpperCase() + st.preset.slice(1))} · ${esc(st.algorithm)}</span></div>
-  </aside>
-  <section class="track-view" aria-label="Live track view">
-    <div class="atmos" style="width:500px;height:500px;background:radial-gradient(circle, rgba(0,229,255,0.03) 0%, transparent 70%);"></div>
-    <div id="track-svg" class="svg-host"></div>
-    <div class="race-ctl">
-      <button class="btn-ghost sm" id="pause">Pause</button>
-      <button class="btn-ghost sm" id="speedx">Sim ×${race.speed}</button>
-      <button class="btn-ghost sm" id="restart">New race</button>
+<div class="screen race-game" id="race-game">
+  <svg class="world" aria-label="Live race on ${esc(st.track_name)}" role="img"></svg>
+
+  <div class="hud tower-hud" aria-label="Standings"><div class="hud-title">${esc(st.track_name.toUpperCase())}</div><div id="positions"></div></div>
+
+  <div class="hud top-center">
+    <div class="tc-block"><span class="hud-label">LAP</span><span class="tc-big" id="lap">1</span><span class="tc-small">/${st.laps}</span></div>
+    <div class="tc-timer" id="race-timer">00:00.0</div>
+    <div class="tc-block"><span class="hud-label">POS</span><span class="tc-big" id="pos">–</span><span class="tc-small">/${st.racers.length}</span></div>
+  </div>
+
+  <div class="hud top-right">
+    <button class="hud-btn" id="cam" title="Camera (C)">Camera: Follow</button>
+    <button class="hud-btn" id="speedx" title="Simulation speed">Sim ×${race.speed}</button>
+    <button class="hud-btn" id="pause" title="Pause (P)">Pause</button>
+    <button class="hud-btn" id="mute" title="Sound (M)">Sound: On</button>
+    <a class="hud-btn" href="#/explorer" title="Back to planning">Exit</a>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div class="banner-center" id="banner"></div>
+
+  <div class="hud dash" aria-label="Car telemetry">
+    <div class="speedo">${window.RaceGame.gaugeSVG()}<div class="speedo-read"><span id="speed">0</span><span class="hud-label">KM/H</span></div></div>
+    <div class="dash-right">
+      <div class="dash-row"><span class="hud-label">FUEL</span><span class="dash-val" id="fuel-v">100</span></div>
+      <div class="fuelbar"><div id="fuel-bar"></div><span class="fuel-mark" title="25 % refuel threshold"></span></div>
+      <div class="dash-row"><span class="hud-label">CHECKPOINTS</span><span class="dash-val c-cyan" id="cp-v">0/${st.checkpoints}</span></div>
+      <div class="cps" id="cps"></div>
+      <div class="dash-actions">
+        <button class="act nitro-btn" id="nitro"><span class="key">N</span>NITRO <span id="nitro-n">3</span></button>
+        <button class="act" id="sprint"><span class="key">S</span>SPRINT</button>
+        <button class="act" id="refuel"><span class="key">R</span>PIT</button>
+      </div>
+      <div class="dash-row small"><span class="hud-label">BEST LAP</span><span class="dash-val c-gold" id="best">—</span></div>
     </div>
-    <div class="events" id="events" aria-label="Event feed" aria-live="polite"></div>
-    <div id="results"></div>
-  </section>
-  <aside class="telemetry" aria-label="Telemetry">
-    <div class="tel speed"><div class="v" id="speed">0</div><div class="label">KM/H</div></div>
-    <div class="tel"><div class="row-between"><span class="label">FUEL</span><span class="fuel-v" id="fuel-v">100<small>/100</small></span></div>
-      <div class="gauge" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Fuel"><div id="fuel-bar" style="width:100%;"></div></div>
-      <div class="hint" id="fuel-hint">full tank</div></div>
-    <div class="tel"><div class="label" style="margin-bottom:12px;">NITRO · click to boost</div><div class="nitro" id="nitro"></div></div>
-    <div class="tel"><div class="row-between"><span class="label">CHECKPOINTS</span><span class="mono c-cyan" style="font-size:15px;" id="cp-v">0/10</span></div><div class="cps" id="cps"></div></div>
-    <div class="tel"><div class="actions-row"><button class="btn-ghost sm" id="sprint">Sprint</button><button class="btn-ghost sm" id="refuel">Refuel</button></div></div>
-    <div class="tel" style="border-bottom:none;"><div class="label" style="margin-bottom:8px;">BEST LAP</div><div class="best" id="best">—</div></div>
-  </aside>
+  </div>
+
+  <div class="hud minimap-hud"><svg class="minimap" aria-label="Minimap"></svg></div>
+
+  <div class="overlay" id="start-overlay">
+    <div class="start-card">
+      <div class="hud-label c-gold">${esc(st.preset.toUpperCase())} · ${esc(st.algorithm)}</div>
+      <h2>${esc(st.track_name)}</h2>
+      <div class="lights" id="lights">${'<span></span>'.repeat(5)}</div>
+      <button class="btn-gold" id="go">Start engines</button>
+      <div class="keys">N nitro · S sprint · R pit stop at a station · C camera · P pause · M sound</div>
+    </div>
+  </div>
+  <div class="overlay hidden" id="results"></div>
 </div>`;
   }
 
+  function toast(text, kind) {
+    const box = app.querySelector('#toasts');
+    if (!box) return;
+    const item = document.createElement('div');
+    item.className = `toast ${kind}`;
+    item.textContent = text;
+    box.prepend(item);
+    while (box.children.length > 4) box.lastChild.remove();
+    setTimeout(() => item.classList.add('fade'), 5000);
+    setTimeout(() => item.remove(), 5800);
+  }
+  function banner(text, cls = '') {
+    const b = app.querySelector('#banner');
+    if (!b) return;
+    b.className = `banner-center show ${cls}`;
+    b.textContent = text;
+    clearTimeout(race.bannerTimer);
+    race.bannerTimer = setTimeout(() => { b.className = 'banner-center'; }, 1600);
+  }
+
   function updateRace(st) {
-    const me = st.racers.find(r => r.human) || st.racers[0];
     const $ = id => app.querySelector('#' + id);
-    if (!$('race-timer')) return;
+    if (!$('race-timer') || !race.game) return;
+    const me = st.racers.find(r => r.human) || st.racers[0];
+    const prev = race.prev;
+    const prevMe = prev && prev.racers.find(r => r.human);
+    race.game.update(st);
+
     $('race-timer').textContent = fmtTime(st.elapsed);
     $('lap').textContent = me.lap;
-    $('positions').innerHTML = st.racers.map(r => `
-      <div class="pos ${r.human ? 'me' : ''}"><span class="n">${r.position}</span>
-        <div class="who"><div class="name">${esc(r.name)}${r.dnf ? ' <span class="c-red">DNF</span>' : ''}</div>
-          <div class="sub">${r.finished ? (r.gap != null ? `+${r.gap}s` : fmtTime(r.time)) : `L${r.lap} · CP ${r.checkpoint}/${st.checkpoints}`}${r.refuelling ? ' · <span class="c-green">PIT</span>' : ''}${r.nitro_active ? ' · <span class="c-gold">NITRO</span>' : ''}</div></div>
-        ${r.human ? '<svg width="16" height="16" viewBox="0 0 14 14" fill="#2DD4A0" aria-hidden="true"><path d="M7 2l5 10H2z"/></svg>' : ''}</div>`).join('');
-    const inactive = new Set(Object.entries(st.stations).filter(([, on]) => !on).map(([id]) => Number(id)));
-    $('track-svg').innerHTML = graphSVG(race.track, { status: st.edges, cars: st.racers.slice().reverse(), inactive, route: [], thick: true });
-    $('events').innerHTML = st.events.slice(-3).reverse().map(ev => `<div class="event ${ev.kind}"><span class="dot"></span>${esc(ev.text)}</div>`).join('');
+    $('pos').textContent = me.position;
+    $('positions').innerHTML = st.racers.map(r => {
+      const team = window.RaceGame.TEAM[r.id] || {};
+      return `<div class="tw-row ${r.human ? 'me' : ''} ${r.dnf ? 'out' : ''}"><span class="tw-pos">${r.position}</span><span class="tw-bar" style="background:${team.body}"></span>
+        <span class="tw-name">${esc(r.name)}</span><span class="tw-sub">${r.dnf ? 'DNF' : r.finished ? (r.gap != null ? `+${r.gap}s` : 'FINISH') : r.refuelling ? 'PIT' : `L${r.lap} · CP${r.checkpoint}`}</span></div>`;
+    }).join('');
+
     $('speed').textContent = me.speed;
-    $('fuel-v').innerHTML = `${Math.round(me.fuel)}<small>/${st.max_fuel}</small>`;
+    const needle = app.querySelector('.needle');
+    const frac = Math.min(1, me.speed / 260);
+    if (needle) needle.style.transform = `rotate(${135 + frac * 270}deg)`;
+    const fill = app.querySelector('.gauge-fill');
+    if (fill) fill.setAttribute('stroke-dasharray', `${frac * 100} 100`);
+    $('fuel-v').textContent = Math.round(me.fuel);
     $('fuel-bar').style.width = `${Math.max(0, Math.min(100, me.fuel / st.max_fuel * 100))}%`;
     $('fuel-bar').classList.toggle('low', me.fuel < st.max_fuel * 0.25);
-    $('fuel-hint').textContent = me.dnf ? 'out of the race (DNF)' : me.finished ? `finished · ${fmt(me.fuel_used, 0)} used` : me.refuelling ? 'refuelling…' : me.fuel < st.max_fuel * 0.25 ? 'below 25 % — heading for fuel' : `${fmt(me.fuel_used, 0)} used so far`;
-    $('nitro').innerHTML = Array.from({ length: st.max_nitro }, (_, i) => i < me.nitro
-      ? `<button class="on" data-nitro title="Use nitro (1.5× speed for 4 s, 2× fuel)">${ICON.bolt('#F5C518')}</button>`
-      : `<div>${ICON.bolt(GREY, 0.3)}</div>`).join('');
     const cps = me.laps_done >= st.laps ? st.checkpoints : me.checkpoint;
     $('cp-v').textContent = `${cps}/${st.checkpoints}`;
     $('cps').innerHTML = Array.from({ length: st.checkpoints }, (_, i) => `<div class="${i < cps ? 'on' : ''}"></div>`).join('');
     $('best').textContent = me.best_lap != null ? fmtTime(me.best_lap) : '—';
-    $('sprint').disabled = !me.sprint_ready || me.finished;
-    app.querySelectorAll('[data-nitro]').forEach(b => b.addEventListener('click', () => control('nitro')));
-    if (st.finished && st.results) {
-      $('results').innerHTML = `<div class="results-card"><div class="label c-gold">RACE COMPLETE</div>
-        ${st.results.map(r => `<div class="res-row ${r.racer_id === 1 ? 'me' : ''}"><span class="n">${r.position}</span><span class="nm">${esc(r.racer)}</span><span class="mono">${r.dnf ? 'DNF' : fmtTime(r.time)}</span><span class="mono c-gold">+${r.points}</span></div>`).join('')}
-        <div class="actions-row"><a class="btn-gold" href="#/dashboard">Championship</a><button class="btn-ghost" id="again">Race again</button></div></div>`;
+    $('nitro-n').textContent = me.nitro;
+    $('nitro').disabled = me.nitro <= 0 || me.nitro_active || me.finished || me.dnf;
+    $('nitro').classList.toggle('active', !!me.nitro_active);
+    $('sprint').disabled = !me.sprint_ready || me.finished || me.dnf;
+    $('refuel').classList.toggle('hot', me.fuel < st.max_fuel * 0.25);
+
+    const audio = race.audio;
+    audio.engine(me.speed, me.nitro_active, !me.finished && !me.dnf && !race.paused);
+    // Moments worth a sound / banner
+    if (prevMe) {
+      if (me.checkpoint !== prevMe.checkpoint && me.checkpoint > 0) { audio.checkpoint(); banner(`CHECKPOINT ${me.checkpoint}/${st.checkpoints}`, 'cyan'); }
+      if (me.laps_done > prevMe.laps_done && !me.finished) { audio.good(); banner(`LAP ${me.lap} / ${st.laps}`, 'gold'); }
+      if (me.nitro_active && !prevMe.nitro_active) { audio.nitro(); banner('NITRO!', 'gold'); }
+      if (me.refuelling && !prevMe.refuelling) { audio.refuel(); banner('PIT STOP · REFUELLING', 'green'); }
+      if (me.dnf && !prevMe.dnf) { audio.dnf(); banner('OUT OF THE RACE', 'red'); }
+    }
+    const seen = new Set((prev ? prev.events : []).map(e => e.text));
+    for (const ev of st.events) {
+      if (!seen.has(ev.text)) { toast(ev.text, ev.kind); if (prev) (ev.kind === 'red' ? audio.alert() : ev.kind === 'green' ? audio.good() : null); }
+    }
+    race.prev = st;
+
+    if (st.finished && st.results && !race.resultsShown) {
+      race.resultsShown = true;
+      clearInterval(race.timer);
+      audio.engine(0, false, false);
+      audio.stopMusic();
+      const mine = st.results.find(r => r.racer_id === 1);
+      audio.finish(mine && mine.position === 1);
+      const podium = st.results.slice(0, 3);
+      const order = [podium[1], podium[0], podium[2]].filter(Boolean);
+      const res = $('results');
+      res.classList.remove('hidden');
+      res.innerHTML = `<div class="results-card big"><div class="hud-label c-gold">RACE COMPLETE · ${esc(st.track_name)}</div>
+        <div class="podium">${order.map(r => `<div class="pod p${r.position}"><div class="pod-car" style="background:${(window.RaceGame.TEAM[r.racer_id] || {}).body}"></div><div class="pod-name">${esc(r.racer)}</div><div class="pod-block"><span>${r.position}</span></div></div>`).join('')}</div>
+        ${st.results.map(r => `<div class="res-row ${r.racer_id === 1 ? 'me' : ''}"><span class="n">${r.position}</span><span class="nm">${esc(r.racer)}</span><span class="mono">${r.dnf ? 'DNF' : fmtTime(r.time)}</span><span class="mono">${r.best_lap != null ? 'best ' + fmtTime(r.best_lap) : ''}</span><span class="mono c-gold">+${r.points}</span></div>`).join('')}
+        <div class="actions-row"><button class="btn-gold" id="again">Race again</button><a class="btn-ghost" href="#/explorer">Plan another route</a><a class="btn-ghost" href="#/dashboard">Championship</a></div></div>`;
       app.querySelector('#again').addEventListener('click', newRace);
     }
   }
@@ -443,25 +520,80 @@
   }
 
   function racingMount() {
+    const root = app.querySelector('#race-game');
+    race.audio = race.audio || new window.RaceGame.GameAudio();
+    race.game = new window.RaceGame.RaceGame(root, race.track, race.audio);
+    race.prev = null; race.resultsShown = false; race.paused = false; race.started = false;
+    race.game.update(race.initial);
+    updateRace(race.initial);
+    const $ = id => app.querySelector('#' + id);
+    $('mute').textContent = `Sound: ${race.audio.muted ? 'Off' : 'On'}`;
+
     let busy = false;
     const tick = async () => {
-      if (race.paused || busy) return;
+      if (!race.started || race.paused || busy) return;
       busy = true;
       try {
         const st = await api(`/api/race/${store.raceId}?advance=${(0.1 * race.speed).toFixed(2)}`);
         updateRace(st);
-        if (st.finished) clearInterval(race.timer);
       } catch (e) { clearInterval(race.timer); }
       busy = false;
     };
-    race.timer = setInterval(tick, 100);
-    cleanup.push(() => clearInterval(race.timer));
-    api(`/api/race/${store.raceId}?advance=0`).then(updateRace).catch(() => {});
-    app.querySelector('#pause').addEventListener('click', e => { race.paused = !race.paused; e.target.textContent = race.paused ? 'Resume' : 'Pause'; });
-    app.querySelector('#speedx').addEventListener('click', e => { race.speed = race.speed >= 4 ? 1 : race.speed * 2; e.target.textContent = `Sim ×${race.speed}`; });
-    app.querySelector('#restart').addEventListener('click', newRace);
-    app.querySelector('#sprint').addEventListener('click', () => control('sprint'));
-    app.querySelector('#refuel').addEventListener('click', () => control('refuel'));
+
+    const begin = () => {
+      if (race.started || race.counting) return;
+      race.counting = true;
+      race.audio.init();
+      $('go').disabled = true;
+      const lights = [...app.querySelectorAll('#lights span')];
+      lights.forEach((l, i) => setTimeout(() => { l.classList.add('on'); race.audio.countdownBeep(false); }, 500 + i * 600));
+      setTimeout(() => {
+        lights.forEach(l => l.classList.remove('on'));
+        race.audio.countdownBeep(true);
+        $('start-overlay').classList.add('hidden');
+        banner('GO!', 'green');
+        race.started = true; race.counting = false;
+        race.audio.startMusic();
+        race.timer = setInterval(tick, 100);
+      }, 500 + 5 * 600 + 400);
+    };
+    $('go').addEventListener('click', begin);
+
+    const togglePause = () => {
+      if (!race.started) return;
+      race.paused = !race.paused;
+      $('pause').textContent = race.paused ? 'Resume' : 'Pause';
+      if (race.paused) { race.audio.stopMusic(); race.audio.engine(0, false, false); banner('PAUSED'); } else race.audio.startMusic();
+    };
+    const toggleMute = () => { race.audio.setMuted(!race.audio.muted); $('mute').textContent = `Sound: ${race.audio.muted ? 'Off' : 'On'}`; };
+    const toggleCam = () => { $('cam').textContent = `Camera: ${race.game.toggleCamera() === 'follow' ? 'Follow' : 'Full track'}`; };
+    $('pause').addEventListener('click', togglePause);
+    $('mute').addEventListener('click', toggleMute);
+    $('cam').addEventListener('click', toggleCam);
+    $('speedx').addEventListener('click', e => { race.speed = race.speed >= 4 ? 1 : race.speed * 2; e.target.textContent = `Sim ×${race.speed}`; });
+    $('nitro').addEventListener('click', () => control('nitro'));
+    $('sprint').addEventListener('click', () => control('sprint'));
+    $('refuel').addEventListener('click', () => control('refuel'));
+
+    const onKey = e => {
+      if (e.target.closest && e.target.closest('input, select, textarea')) return;
+      const k = e.key.toLowerCase();
+      if (!race.started && (k === 'enter' || k === ' ')) { e.preventDefault(); begin(); return; }
+      if (k === 'n') control('nitro');
+      else if (k === 's' || k === 'shift') control('sprint');
+      else if (k === 'r') control('refuel');
+      else if (k === 'p') togglePause();
+      else if (k === 'm') toggleMute();
+      else if (k === 'c') toggleCam();
+    };
+    window.addEventListener('keydown', onKey);
+    cleanup.push(() => {
+      clearInterval(race.timer);
+      window.removeEventListener('keydown', onKey);
+      race.audio.shutdown();
+      if (race.game) race.game.destroy();
+      race.game = null;
+    });
   }
 
   /* =========================================================

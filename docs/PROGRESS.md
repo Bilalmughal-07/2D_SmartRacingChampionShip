@@ -158,6 +158,13 @@ Status: `COMPLETE` for the expanded gameplay/UI and release gates in the current
 - Experiments rewritten to the section 7 format (sparse/dense, A* fewer/equal, exhaustive DP check, two greedy counterexamples, heap ties/cancel/expiry, sorted/reverse/duplicate inputs, top-k vs sort) with data-driven findings; Quick Sort switched to a seeded random pivot after Experiment 5 showed median-of-three degrading on sorted input. Report PDF builds with tables and charts (reportlab 4.4.4 pinned).
 - Verification: 115 tests passed, Ruff clean, all `summary.json` verification flags true, 96 web race configurations with 0 DNF.
 
+## Game-style racing screen (2026-12-04)
+
+- The web racing screen is now a full-screen game view (`web/race-game.js`) instead of a panel layout: procedurally drawn scenery per circuit theme, kerbed asphalt roads, gravel shortcuts, cones, pit buildings, nitro pads, grandstands, team cars interpolated between engine polls, follow/full-track camera, start lights, timing tower, speedometer and HUD, minimap, banners, toasts and a results podium.
+- Audio: an original procedurally synthesized music loop, engine sound tied to speed and sound effects (WebAudio, no asset files), with a persisted mute toggle.
+- API: track payload carries `theme`; race payload carries active `hazards` per road.
+- Verification: checked in a browser at 1440×900 and 1280×609 on the emerald and metro circuits through to the podium, with no console errors; 115 tests passed, Ruff clean.
+
 ## External inputs still required
 
 - Actual registration numbers, section, and group names.

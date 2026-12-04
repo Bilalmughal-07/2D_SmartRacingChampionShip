@@ -18,7 +18,7 @@ This starts a local server on <http://127.0.0.1:8000> and opens the browser. Use
 |---|---|---|
 | `#/` | Main Menu | engine connection status, circuit count |
 | `#/explorer` | Track Explorer / Route Planner | real circuits, Dijkstra / A* / BFS / DFS routes under the four presets, refuelling DP and nitro DP-vs-greedy, search counters; click any road to close/reopen it and the route is recalculated; "Generate new circuit" runs the MST + backtracking generator and shows its validator rejection example |
-| `#/race` | Racing Screen | a fixed-step race in the real engine (events, fuel, refuelling, DNF rules, AI strategies); nitro / sprint / refuel controls, pause, ×1/×2/×4 simulation speed, results |
+| `#/race` | Racing Screen | full-screen game view of a fixed-step race in the real engine (events, fuel, refuelling, DNF rules, AI strategies): themed scenery per circuit (parkland / canyon / city), kerbed roads, team cars with nitro flames, follow or full-track camera, start lights, live timing tower, speedometer, fuel and checkpoint HUD, minimap, event toasts, original synthesized music and sound effects, results podium |
 | `#/lab` | Algorithm Lab | step-through traces recorded from the real implementations for Dijkstra, BFS, DFS, A*, 0/1 knapsack DP, greedy, backtracking, Prim, Kruskal, merge/quick/heap sort and the event min-heap |
 | `#/dashboard` | Championship Dashboard | the 3-circuit championship run by the engine, ranked by the selected sort (merge/quick/heap) with comparison counts, a check that all three sorts agree, size-k heap top-k, records, spec §4.6 tie-break order |
 
@@ -38,6 +38,10 @@ This starts a local server on <http://127.0.0.1:8000> and opens the browser. Use
 | GET | `/api/championship?sort=&k=` | standings, top-k, sort checks, records |
 
 Tests: `tests/integration/test_web_api.py`.
+
+## Racing screen controls
+
+`Start engines` (or Enter / Space) runs the start lights. **N** nitro, **S** / **Shift** sprint, **R** pit for fuel, **C** camera (follow / full track), **P** pause, **M** mute (remembered). The music and engine sound are generated in the browser with WebAudio, so there are no audio files; browsers only allow sound after a click, which `Start engines` provides.
 
 ## Design notes
 

@@ -61,6 +61,7 @@ def track_payload(track: Track) -> dict:
         "id": track.id,
         "name": track.name,
         "description": track.description,
+        "theme": track.theme,
         "start": track.start_id,
         "finish": track.finish_id,
         "checkpoints": list(track.checkpoint_ids),
@@ -353,6 +354,13 @@ class GameAPI:
             "laps": laps, "checkpoints": n_cp, "max_fuel": engine.config.max_fuel, "max_nitro": engine.config.max_nitro,
             "racers": racers, "events": events,
             "edges": {str(e.id): e.status.value for e in engine.graph.edges.values()},
+            # Active temporary hazards per road, for drawing oil / speed limits.
+            "hazards": {
+                str(e.id): sorted({"oil" if "difficulty_penalty" in v else "speed" if "speed_cap" in v else "closure"
+                                   for v in e.effects.values()} - {"closure"})
+                for e in engine.graph.edges.values()
+                if any("difficulty_penalty" in v or "speed_cap" in v for v in e.effects.values())
+            },
             "stations": {str(v.id): v.active for v in engine.graph.vertices.values() if v.type in (VertexType.FUEL_STATION, VertexType.NITRO_PICKUP)},
             "player_route": list(engine.player_route),
         }
