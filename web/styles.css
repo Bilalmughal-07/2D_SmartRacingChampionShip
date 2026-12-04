@@ -26,11 +26,11 @@
 
 *, *::before, *::after { box-sizing: border-box; border-radius: 0; }
 
-html, body { height: 100%; }
+html, body { height: 100%; overflow: hidden; }
 
 body {
   margin: 0;
-  min-width: 1200px;
+  min-width: 1024px;
   background: var(--void);
   color: var(--white);
   font-family: var(--sans);
@@ -43,7 +43,7 @@ a:hover { color: var(--gold); }
 button { font: inherit; color: inherit; }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 
-#app { min-height: 100vh; }
+#app { height: 100vh; overflow: hidden; }
 
 /* ---------- shared typography ---------- */
 .syne { font-family: var(--syne); font-weight: 800; }
@@ -76,7 +76,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
 
 .screen {
   height: 100vh;
-  min-height: 760px;
   display: flex;
   background: var(--void);
   overflow: hidden;
@@ -109,15 +108,41 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
 /* ======================================================
    1. MAIN MENU
    ====================================================== */
-.menu { flex-direction: column; height: auto; min-height: 100vh; }
+.menu { flex-direction: column; height: 100vh; overflow: hidden; }
+.menu .hero { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+.menu .nav-cards { flex: 0 0 auto; }
+.menu .stat-strip { flex: 0 0 auto; margin-top: 0; }
 @media (max-height: 860px) {
-  .menu .topbar { padding-top: 16px; padding-bottom: 16px; }
-  .hero { padding-top: 24px; }
-  .stripe { margin-bottom: 18px; }
-  .menu .hero h1 { font-size: 66px; }
-  .hero p { margin-top: 14px; }
-  .nav-cards { padding-top: 28px; padding-bottom: 24px; }
-  .nav-card { padding: 22px 24px; gap: 12px; }
+  .menu .topbar { padding-top: 14px; padding-bottom: 14px; }
+  .hero { padding-top: 20px; }
+  .stripe { margin-bottom: 16px; }
+  .menu .hero h1 { font-size: 60px; }
+  .hero p { margin-top: 12px; font-size: 16px; }
+  .nav-cards { padding-top: 22px; padding-bottom: 18px; }
+  .nav-card { padding: 18px 20px; gap: 10px; }
+  .nav-card p { font-size: 14px; }
+  .stat-strip > div { padding: 12px 36px; }
+  .stat-strip .num { font-size: 28px; }
+}
+@media (max-height: 740px) {
+  .menu .topbar { padding: 6px 28px; }
+  .hero { padding: 6px 28px 10px; }
+  .stripe { height: 3px; margin-bottom: 6px; width: 64px; }
+  .menu .hero h1 { font-size: 32px; white-space: normal; }
+  .hero p { margin-top: 4px; font-size: 12px; max-width: 520px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .nav-cards { padding: 6px 28px 6px; gap: 10px; }
+  .nav-card { padding: 8px 10px; gap: 4px; }
+  .nav-card h3 { font-size: 14px; margin: 0 0 2px; }
+  .nav-card p { font-size: 11px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .nav-card .ico { width: 28px; height: 28px; }
+  .nav-card .head svg { width: 18px; height: 18px; }
+  .stat-strip > div { padding: 4px 18px; gap: 6px; }
+  .stat-strip .num { font-size: 16px; }
+  .stat-strip .label { font-size: 10px; letter-spacing: 1.2px; }
+  .logo-mark { width: 32px; height: 32px; }
+  .badge-text { font-size: 12px; }
+  .logo-name { font-size: 15px; }
+  .logo-sub { font-size: 10px; }
 }
 .menu .topbar { border-bottom: none; padding: 22px 48px; position: relative; z-index: 1; }
 .logo { display: flex; align-items: center; gap: 16px; }
@@ -516,6 +541,39 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
   .speed-ctl input[type=range] { width: 64px; }
   .hero h1 { font-size: 76px; }
   .stat-strip > div { padding: 18px 32px; }
+}
+
+/* Compact mode for shorter viewports (zoomed in, laptops, half-screen windows). */
+@media (max-height: 820px) {
+  .topbar { padding: 12px 24px !important; }
+  .page-title { font-size: 18px; }
+  .banner { margin: 14px 24px 0; padding: 18px 24px; }
+  .banner .who { font-size: 32px; }
+  .banner .stats .n { font-size: 28px; }
+  .banner .stats { gap: 24px; }
+  .standings { margin: 14px 24px 16px; }
+  .srow { padding: 10px 0; }
+  .srow .p { font-size: 18px; }
+  .srow .pts { font-size: 20px; }
+  .srow .drv { font-size: 15px; }
+  .points-sys { margin-top: 12px; padding: 10px 16px; }
+  .dash-side section { padding: 18px; }
+  .records > div { padding: 12px; }
+  .records .n { font-size: 20px; }
+  .route-panel section, .ds section { padding: 16px 20px; }
+  .tower { padding: 14px 18px; }
+  .telemetry { padding: 14px 18px; }
+  .lab-top { padding: 12px 20px; }
+  .lab-bottom { padding: 12px 20px; }
+}
+@media (max-height: 680px) {
+  .banner .who { font-size: 26px; }
+  .banner .stats .n { font-size: 22px; }
+  .standings .srow { padding: 7px 0; }
+  .standings .srow .pts { font-size: 18px; }
+  .dash-side section { padding: 14px; }
+  .records .n { font-size: 18px; }
+  .ties span { padding: 4px 9px; font-size: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
