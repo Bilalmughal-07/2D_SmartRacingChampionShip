@@ -3,6 +3,7 @@ import itertools
 import random
 import subprocess
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -26,7 +27,9 @@ r = {algorithm}(g, 2, 3)
 assert r.path == [2, 0, 1, 3] and r.cost == 1
 assert {algorithm}(g, 2, 2).path == [2]
 '''
-    subprocess.run([sys.executable, "-c", code], check=True, timeout=5)
+    src_dir = str(Path(__file__).resolve().parents[2] / "src")
+    env = {**__import__("os").environ, "PYTHONPATH": src_dir}
+    subprocess.run([sys.executable, "-c", code], check=True, timeout=5, env=env)
 
 
 def test_dfs_detects_directed_parent_cycle():

@@ -39,6 +39,22 @@ from smart_racing.services.scoring import POINTS, championship_key, record_resul
 from smart_racing.services.track_generator import generate_track, rejected_example
 from smart_racing.services.track_loader import load_tracks
 
+_PSEUDOCODE = {
+    "dijkstra": "d[start] <- 0; other distances <- inf\nheap <- [(0,start)]\nwhile heap:\n  extract (distance,u); skip stale\n  for open u->v:\n    if d[u]+cost(u,v) < d[v]:\n      update d[v], parent[v]; push\nreconstruct target by parents",
+    "astar": "g[start] <- 0; heap key <- g+h\nextract minimum f; discard stale g\nrelax open neighbours on strict g improvement\npush (g[v]+h(v),g[v],v)\nreconstruct target",
+    "bfs": "queue <- [start]; mark start\nwhile queue:\n  pop u\n  for each open road u->v:\n    if v unseen:\n      mark v; parent[v] <- u; enqueue v\nreconstruct target by parents",
+    "dfs": "push start with next-neighbour cursor\nwhile stack:\n  inspect one outgoing edge\n  unseen child: record parent, push\n  active ancestor: record cycle\n  no neighbours left: finish, pop\nrun component and dead-end passes",
+    "dp": "dp[0,b] <- 0\nfor each item i, budget b:\n  dp[i,b] <- max(exclude i,\n    benefit[i] + dp[i-1, b-cost[i]])\nbacktrack selections",
+    "greedy": "take zero-cost positive-benefit items\nsort by descending benefit/cost\nfor item in order:\n  take if it fits remaining budget",
+    "backtracking": "search(candidateIndex, chosen):\n  if enough chosen: succeed\n  if remaining insufficient: prune\n  for each compatible candidate:\n    choose; recurse; undo on failure",
+    "kruskal": "sort edges by weight\nfor edge (u,v):\n  if find(u) != find(v):\n    accept edge; union components",
+    "prim": "tree <- {start}\nheap <- edges from start\nwhile heap:\n  extract min-weight edge to new vertex\n  add vertex to tree; push its edges",
+    "merge": "split list in halves\nrecursively sort both\nmerge by taking smaller key\nprefer left on equal (stable)",
+    "quick": "choose pivot (seeded random)\npartition into < pivot, == pivot, > pivot\nrecurse on smaller side; iterate larger",
+    "heap": "bottom-up max-heapify\nfor end from n-1 down to 1:\n  swap root with end\n  shrink heap; sift root down",
+    "eventheap": "push: append; sift up until parent <= child\npop: replace root with last; sift down\nkey: (triggerTime, priority, sequence)\ncancel: mark ID; skip when popped",
+}
+
 RACER_NAMES = {1: "Player", 2: "Navigator", 3: "Shortcut", 4: "Distance"}
 STRATEGY_LABEL = {"human": "Player", "fixed_route": "Fixed route", "shortcut": "Shortcut-first", "min_distance": "Min distance"}
 ALGORITHMS = {"dijkstra": "Dijkstra", "astar": "A*", "bfs": "BFS", "dfs": "DFS"}
@@ -609,6 +625,7 @@ class GameAPI:
             payload = builders[name](name, track, graph, source, target, preset)
             payload.update({"algorithm": name, "track": track.id, "source": source, "target": target})
             payload["total_steps"] = len(payload["steps"])
+            payload["pseudocode"] = _PSEUDOCODE.get(name, "")
             return payload
 
     @staticmethod

@@ -2,6 +2,10 @@ from __future__ import annotations
 
 from collections import deque
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from smart_racing.algorithms.common import TraceCollector
 
 
 @dataclass
@@ -13,7 +17,7 @@ class DPResult:
     details: dict = None
 
 
-def knapsack_01(items: list[dict], budget: int) -> DPResult:
+def knapsack_01(items: list[dict], budget: int, trace: TraceCollector | None = None) -> DPResult:
     if budget < 0:
         raise ValueError("budget must be non-negative")
     dp = [[0.0] * (budget + 1) for _ in range(len(items) + 1)]
@@ -23,6 +27,13 @@ def knapsack_01(items: list[dict], budget: int) -> DPResult:
             dp[i][b] = dp[i - 1][b]
             if cost <= b:
                 dp[i][b] = max(dp[i][b], dp[i - 1][b - cost] + benefit)
+        if trace is not None:
+            from smart_racing.algorithms.common import Counters
+            trace.emit(
+                f"fill row {i} ({item.get('name', f'item {i}')})",
+                {"row": i, "table": [row[:] for row in dp[: i + 1]], "budget": budget},
+                Counters(states=i * (budget + 1)),
+            )
     selected = []
     b = budget
     for i in range(len(items), 0, -1):
@@ -30,6 +41,13 @@ def knapsack_01(items: list[dict], budget: int) -> DPResult:
             selected.append(items[i - 1])
             b -= int(items[i - 1]["cost"])
     selected.reverse()
+    if trace is not None:
+        from smart_racing.algorithms.common import Counters
+        trace.emit(
+            "backtrack selections",
+            {"selected": [s.get("name", str(s)) for s in selected], "value": dp[-1][-1]},
+            Counters(states=(len(items) + 1) * (budget + 1)),
+        )
     return DPResult(
         dp[-1][-1],
         selected,
@@ -45,6 +63,7 @@ def refuel_dp(
     starting_fuel: int,
     purchase_cap: int = 40,
     stop_time: float = 3.0,
+    trace: TraceCollector | None = None,
 ) -> DPResult:
     if len(demands) != len(stops):
         raise ValueError("stops must contain one record for each route leg")

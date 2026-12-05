@@ -800,11 +800,14 @@
         </div>
         <div class="step">Step <b id="step-n">${lab.step}</b>/${d.total_steps}</div>
         <label class="speed-ctl">Speed <input type="range" min="0" max="100" value="${lab.speed}" id="speed" aria-label="Playback speed"></label>
+        <button class="btn-ghost small" id="lab-export">Export</button>
       </div>
     </div>
     <div class="lab-graph" id="lab-view"></div>
   </section>
-  <aside class="ds" aria-label="Data structures" id="lab-side"></aside>
+  <aside class="ds" aria-label="Data structures" id="lab-side">
+    ${d.pseudocode ? `<section class="pseudo-section"><div class="label c-gold">PSEUDOCODE</div><pre class="pseudocode">${esc(d.pseudocode)}</pre></section>` : ''}
+  </aside>
 </div>`;
   }
 
@@ -882,7 +885,8 @@
       panels += `<section><div class="label">HEAP OPERATIONS</div><div class="big-num c-cyan glow-cyan">${counters.heap_operations ?? 0}</div></section>`;
     }
     view.innerHTML = `<div class="atmos" style="width:400px;height:400px;background:radial-gradient(circle, rgba(0,229,255,0.04) 0%, transparent 70%);"></div>${center}${op}`;
-    side.innerHTML = `<section><div class="label">ABOUT</div><div class="about">${esc(d.about)}</div></section>${panels}
+    const pseudoHtml = d.pseudocode ? `<section class="pseudo-section"><div class="label c-gold">PSEUDOCODE</div><pre class="pseudocode">${esc(d.pseudocode)}</pre></section>` : '';
+    side.innerHTML = `<section><div class="label">ABOUT</div><div class="about">${esc(d.about)}</div></section>${pseudoHtml}${panels}
       ${done ? `<section><div class="label c-green">RESULT</div><pre class="result">${esc(JSON.stringify(d.result, null, 1))}</pre></section>` : ''}`;
   }
 
@@ -914,6 +918,16 @@
       else { if (!lab.playing && lab.step >= lab.data.total_steps) lab.step = 0; lab.playing = !lab.playing; render(); }
     }));
     app.querySelector('#speed').addEventListener('input', e => { lab.speed = Number(e.target.value); if (lab.playing) start(); });
+    const exportBtn = app.querySelector('#lab-export');
+    if (exportBtn) exportBtn.addEventListener('click', () => {
+      const d = lab.data;
+      const blob = new Blob([JSON.stringify({ algorithm: d.algorithm, track: d.track, title: d.title, complexity: d.complexity, pseudocode: d.pseudocode, result: d.result, steps: d.steps, total_steps: d.total_steps }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `lab_${d.algorithm}_${d.track}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
   }
 
   /* =========================================================

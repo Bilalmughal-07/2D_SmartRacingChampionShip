@@ -690,6 +690,8 @@ table.dp td.hl { color: var(--cyan); font-weight: 700; box-shadow: inset 0 0 0 1
 .big-num { font-family: var(--syne); font-weight: 800; font-size: 34px; margin-top: 8px; }
 .big-num small { font-size: 16px; color: var(--grey); }
 pre.result { margin: 8px 0 0; font-family: var(--mono); font-size: 12px; color: var(--grey); white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto; }
+pre.pseudocode { margin: 6px 0 0; font-family: var(--mono); font-size: 12px; color: var(--cyan); background: rgba(0,229,255,0.04); border: 1px solid rgba(0,229,255,0.12); border-radius: 6px; padding: 10px 12px; white-space: pre-wrap; line-height: 1.6; }
+.btn-ghost.small { padding: 4px 12px; font-size: 12px; }
 .counters.two { grid-template-columns: repeat(2, 1fr); }
 .op { max-width: calc(100% - 60px); }
 

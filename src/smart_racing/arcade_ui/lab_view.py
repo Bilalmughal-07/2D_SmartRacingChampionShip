@@ -721,12 +721,6 @@ class AlgorithmLabView(ArcadeView):
                     self.status = f"{self.algorithm_name} playback completed."
                     self.rebuild_ui()
 
-    def _step_status(self):
-        if not self.step_index:
-            return "Trace reset. Press RUN or NEXT to begin."
-        step = self.steps[self.step_index - 1]
-        return f"Step {self.step_index}/{len(self.steps)}: {step.get('operation', 'state')} - {step.get('explanation', '')}"
-
     def on_mouse_press(self, x: float, y: float, button: int, modifiers: int):
         if button == arcade.MOUSE_BUTTON_LEFT:
             left, bottom, width, height = self.timeline_rect

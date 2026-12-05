@@ -1,0 +1,118 @@
+- main [ref=f1e2]:
+  - generic [ref=f1e3]:
+    - navigation "Algorithms" [ref=f1e4]:
+      - generic [ref=f1e5]:
+        - link "← Back" [ref=f1e6] [cursor=pointer]:
+          - /url: "#/"
+        - generic [ref=f1e7]: Algorithm Lab
+      - generic [ref=f1e8]: PATHFINDING
+      - button "Dijkstra's Shortest weighted path" [pressed] [ref=f1e9] [cursor=pointer]:
+        - generic [ref=f1e10]: Dijkstra's
+        - generic [ref=f1e11]: Shortest weighted path
+      - button "BFS" [ref=f1e12] [cursor=pointer]
+      - button "DFS" [ref=f1e14] [cursor=pointer]
+      - button "A* Search" [ref=f1e16] [cursor=pointer]
+      - generic [ref=f1e18]: OPTIMIZATION
+      - button "DP (Knapsack)" [ref=f1e19] [cursor=pointer]
+      - button "Greedy" [ref=f1e21] [cursor=pointer]
+      - button "Backtracking" [ref=f1e23] [cursor=pointer]
+      - generic [ref=f1e25]: MST
+      - button "Prim's" [ref=f1e26] [cursor=pointer]
+      - button "Kruskal's" [ref=f1e28] [cursor=pointer]
+      - generic [ref=f1e30]: SORTING
+      - button "Merge Sort" [ref=f1e31] [cursor=pointer]
+      - button "Quick Sort" [ref=f1e33] [cursor=pointer]
+      - button "Heap Sort" [ref=f1e35] [cursor=pointer]
+      - generic [ref=f1e37]: EVENTS
+      - button "Event Min-Heap" [ref=f1e38] [cursor=pointer]
+    - generic [ref=f1e40]:
+      - generic [ref=f1e41]:
+        - generic [ref=f1e42]:
+          - generic [ref=f1e43]: Dijkstra's Algorithm
+          - generic [ref=f1e44]: O((V+E) log V) · real trace from the game's implementation
+        - generic [ref=f1e45]:
+          - generic [ref=f1e46]:
+            - generic [ref=f1e47]: Circuit
+            - combobox "Circuit" [ref=f1e48] [cursor=pointer]:
+              - option "Circuit 1 - Emerald Loop" [selected]
+              - option "Circuit 2 - Canyon Switchbacks"
+              - option "Circuit 3 - Metro Grid"
+          - generic [ref=f1e49]:
+            - generic [ref=f1e50]: Target
+            - combobox "Target" [ref=f1e51] [cursor=pointer]:
+              - option "to C1"
+              - option "to C2"
+              - option "to C3"
+              - option "to C4"
+              - option "to C5" [selected]
+              - option "to C6"
+              - option "to C7"
+              - option "to C8"
+              - option "to C9"
+              - option "to C10"
+              - option "to F"
+          - group "Playback" [ref=f1e52]:
+            - button "First step" [ref=f1e53] [cursor=pointer]: ◀◀
+            - button "Step back" [ref=f1e54] [cursor=pointer]: ◀
+            - button "Play" [ref=f1e55] [cursor=pointer]
+            - button "Step forward" [ref=f1e58] [cursor=pointer]: ▶
+            - button "Last step" [ref=f1e59] [cursor=pointer]: ▶▶
+          - generic [ref=f1e60]: Step 0/43
+          - generic [ref=f1e61]:
+            - text: Speed
+            - slider "Playback speed" [ref=f1e62] [cursor=pointer]: "50"
+          - button "Export" [ref=f1e63] [cursor=pointer]
+      - generic [ref=f1e64]:
+        - img "Circuit 1 - Emerald Loop graph" [ref=f1e65]:
+          - generic "Obstacle (penalty 3)" [ref=f1e96]: "!"
+          - generic "Obstacle (penalty 3)" [ref=f1e99]: "!"
+          - generic "Obstacle (penalty 3)" [ref=f1e102]: "!"
+          - generic "S/F · Start (V0)" [ref=f1e105]: S/F
+          - generic "C1 · Checkpoint (V1)" [ref=f1e109]: C1
+          - generic "C2 · Checkpoint (V2)" [ref=f1e113]: C2
+          - generic "C3 · Checkpoint (V3)" [ref=f1e117]: C3
+          - generic "C4 · Checkpoint (V4)" [ref=f1e121]: C4
+          - generic "C5 · Checkpoint (V5)" [ref=f1e125]: C5
+          - generic "C6 · Checkpoint (V6)" [ref=f1e129]: C6
+          - generic "C7 · Checkpoint (V7)" [ref=f1e133]: C7
+          - generic "C8 · Checkpoint (V8)" [ref=f1e137]: C8
+          - generic "C9 · Checkpoint (V9)" [ref=f1e141]: C9
+          - generic "C10 · Checkpoint (V10)" [ref=f1e145]: C10
+          - generic "V12 · Intersection (V12)" [ref=f1e149]: V12
+          - generic "V13 · Intersection (V13)" [ref=f1e153]: V13
+          - generic "V14 · Intersection (V14)" [ref=f1e157]: V14
+          - generic "V15 · Intersection (V15)" [ref=f1e161]: V15
+          - generic "FU · FuelStation (V16)" [ref=f1e165]: FU
+          - generic "FU · FuelStation (V17)" [ref=f1e169]: FU
+          - generic "N · NitroPickup (V18)" [ref=f1e173]: "N"
+          - generic "N · NitroPickup (V19)" [ref=f1e177]: "N"
+          - generic "DE · DeadEnd (V20)" [ref=f1e181]: DE
+          - generic "V21 · Intersection (V21)" [ref=f1e185]: V21
+        - generic [ref=f1e189]:
+          - generic [ref=f1e190]: CURRENT OPERATION
+          - generic [ref=f1e191]: Press play or step forward to start the trace.
+    - complementary "Data structures" [ref=f1e192]:
+      - generic [ref=f1e193]:
+        - generic [ref=f1e194]: ABOUT
+        - generic [ref=f1e195]: Finds the cheapest route under the weighted cost model, extracting the unvisited vertex with the smallest tentative cost from a binary min-heap.
+      - generic [ref=f1e196]:
+        - generic [ref=f1e197]: PSEUDOCODE
+        - generic [ref=f1e198]: "d[start] <- 0; other distances <- inf heap <- [(0,start)] while heap: extract (distance,u); skip stale for open u->v: if d[u]+cost(u,v) < d[v]: update d[v], parent[v]; push reconstruct target by parents"
+      - generic [ref=f1e199]:
+        - generic [ref=f1e200]: PRIORITY QUEUE (min-heap)
+        - generic [ref=f1e202]:
+          - generic [ref=f1e203]: S
+          - generic [ref=f1e204]: "0"
+      - generic [ref=f1e205]: VISITED (0)
+      - generic [ref=f1e207]:
+        - generic [ref=f1e208]: COUNTERS
+        - generic [ref=f1e209]:
+          - generic [ref=f1e210]:
+            - generic [ref=f1e211]: "0"
+            - generic [ref=f1e212]: Relaxed
+          - generic [ref=f1e213]:
+            - generic [ref=f1e214]: "0"
+            - generic [ref=f1e215]: Heap Ops
+          - generic [ref=f1e216]:
+            - generic [ref=f1e217]: 0/22
+            - generic [ref=f1e218]: Explored

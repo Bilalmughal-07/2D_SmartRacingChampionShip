@@ -474,9 +474,13 @@ def screens_section(doc):
          SCREENSHOTS / "arcade_race_1280.png",
          "Figure 3 - Racing screen"),
         ("Screen 4 - Algorithm Lab",
-         "Side-by-side comparison of any two algorithm runs on the current circuit. "
-         "Visualises node expansion order, path found, operation count and timing. "
-         "Supports all 12 algorithm families.",
+         "Step-by-step trace playback of real gameplay algorithm code on the current "
+         "circuit. Five category tabs (Traversal, Routing, Resources, Generation, "
+         "Heaps/Sorting) cover all 12 algorithm families. The right panel displays "
+         "operation counters, pseudocode, queue/stack/heap state and a data-structure "
+         "view. Playback controls (First, Previous, Play/Pause, Next, Last) with "
+         "adjustable speed allow inspection of each algorithm step. A Compare button "
+         "opens a secondary view for algorithm-to-algorithm comparison.",
          SCREENSHOTS / "arcade_lab_1280.png",
          "Figure 4 - Algorithm Lab screen"),
         ("Screen 5 - Championship Dashboard",
