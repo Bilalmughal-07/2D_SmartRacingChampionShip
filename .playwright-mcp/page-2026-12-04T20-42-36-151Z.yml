@@ -1,0 +1,6 @@
+- main [ref=e2]:
+  - generic [ref=e838]:
+    - heading "Free exploration cannot start a race" [level=2] [ref=e839]
+    - paragraph [ref=e840]: Free exploration is for graph analysis only. Switching to Full Race Plan where you can select a checkpoint route and start racing.
+    - link "Go to Full Race Plan" [ref=e841] [cursor=pointer]:
+      - /url: "#/explorer"

@@ -1,0 +1,9 @@
+{
+  "seed": 20261204,
+  "warmup": 2,
+  "repetitions": 5,
+  "python": "3.12.7 (main, Sep 26 2026, 23:24:27) [GCC 15.2.0]",
+  "platform": "Linux-6.6.114.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "processor": "",
+  "timing": "perf_counter with the cyclic GC disabled during timed runs; includes the algorithm's own working structures, excludes input generation, rendering and file I/O"
+}

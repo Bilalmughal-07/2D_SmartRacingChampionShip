@@ -1,0 +1,92 @@
+- main [ref=e2]:
+  - generic [ref=e291]:
+    - navigation "Algorithms" [ref=e292]:
+      - generic [ref=e293]:
+        - link "← Back" [ref=e294] [cursor=pointer]:
+          - /url: "#/"
+        - generic [ref=e295]: Algorithm Lab
+      - generic [ref=e296]: PATHFINDING
+      - button "Dijkstra's" [ref=e297] [cursor=pointer]
+      - button "BFS" [ref=e299] [cursor=pointer]
+      - button "DFS" [ref=e301] [cursor=pointer]
+      - button "A* Search" [ref=e303] [cursor=pointer]
+      - generic [ref=e305]: OPTIMIZATION
+      - button "DP (Knapsack) Optimal pickups" [pressed] [ref=e306] [cursor=pointer]:
+        - generic [ref=e307]: DP (Knapsack)
+        - generic [ref=e308]: Optimal pickups
+      - button "Greedy" [ref=e309] [cursor=pointer]
+      - button "Backtracking" [ref=e311] [cursor=pointer]
+      - generic [ref=e313]: MST
+      - button "Prim's" [ref=e314] [cursor=pointer]
+      - button "Kruskal's" [ref=e316] [cursor=pointer]
+      - generic [ref=e318]: SORTING
+      - button "Merge Sort" [ref=e319] [cursor=pointer]
+      - button "Quick Sort" [ref=e321] [cursor=pointer]
+      - button "Heap Sort" [ref=e323] [cursor=pointer]
+      - generic [ref=e325]: EVENTS
+      - button "Event Min-Heap" [ref=e326] [cursor=pointer]
+    - generic [ref=e328]:
+      - generic [ref=e329]:
+        - generic [ref=e330]:
+          - generic [ref=e331]: 0/1 Knapsack (DP)
+          - generic [ref=e332]: O(mB) pseudo-polynomial · real trace from the game's implementation
+        - generic [ref=e333]:
+          - group "Playback" [ref=e334]:
+            - button "First step" [ref=e335] [cursor=pointer]: ◀◀
+            - button "Step back" [ref=e336] [cursor=pointer]: ◀
+            - button "Play" [ref=e337] [cursor=pointer]
+            - button "Step forward" [ref=e340] [cursor=pointer]: ▶
+            - button "Last step" [ref=e341] [cursor=pointer]: ▶▶
+          - generic [ref=e342]: Step 0/4
+          - generic [ref=e343]:
+            - text: Speed
+            - slider "Playback speed" [ref=e344] [cursor=pointer]: "50"
+          - button "Export" [ref=e345] [cursor=pointer]
+      - generic [ref=e346]:
+        - generic [ref=e347]:
+          - generic [ref=e348]: dp[item][budget] · budget 10
+          - table [ref=e349]:
+            - rowgroup [ref=e350]:
+              - row [ref=e351]:
+                - columnheader [ref=e352]
+                - columnheader "0" [ref=e353]
+                - columnheader "1" [ref=e354]
+                - columnheader "2" [ref=e355]
+                - columnheader "3" [ref=e356]
+                - columnheader "4" [ref=e357]
+                - columnheader "5" [ref=e358]
+                - columnheader "6" [ref=e359]
+                - columnheader "7" [ref=e360]
+                - columnheader "8" [ref=e361]
+                - columnheader "9" [ref=e362]
+                - columnheader "10" [ref=e363]
+            - rowgroup [ref=e364]:
+              - row [ref=e365]:
+                - rowheader "∅" [ref=e366]
+                - cell "0" [ref=e367]
+                - cell "0" [ref=e368]
+                - cell "0" [ref=e369]
+                - cell "0" [ref=e370]
+                - cell "0" [ref=e371]
+                - cell "0" [ref=e372]
+                - cell "0" [ref=e373]
+                - cell "0" [ref=e374]
+                - cell "0" [ref=e375]
+                - cell "0" [ref=e376]
+                - cell "0" [ref=e377]
+        - generic [ref=e378]:
+          - generic [ref=e379]: CURRENT OPERATION
+          - generic [ref=e380]: Press play or step forward to start the trace.
+    - complementary "Data structures" [ref=e381]:
+      - generic [ref=e382]:
+        - generic [ref=e383]: ABOUT
+        - generic [ref=e384]: "Specification example: budget 10, A (6, 30), B (5, 24), C (5, 24). DP is optimal (B + C = 48); benefit/cost greedy takes A first and stops at 30."
+      - generic [ref=e385]:
+        - generic [ref=e386]: DP vs GREEDY (spec example)
+        - generic [ref=e387]:
+          - generic [ref=e388]:
+            - generic [ref=e389]: "48"
+            - generic [ref=e390]: DP B+C
+          - generic [ref=e391]:
+            - generic [ref=e392]: "30"
+            - generic [ref=e393]: Greedy A

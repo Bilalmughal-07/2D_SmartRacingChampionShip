@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import math
 from dataclasses import dataclass, fields
 
@@ -24,11 +25,33 @@ class CostPreset:
 
 
 ALGORITHM_COMPLEXITY = {
-    "BFS": "O(V + E) — minimum edge count, not weighted cost",
-    "DFS": "O(V + E) — traversal/path discovery, not weighted cost",
-    "Dijkstra": "O((V + E) log V) — optimal for non-negative weights",
-    "A*": "O((V + E) log V) worst case — admissible weighted search",
+    "BFS": "O(V + E) - minimum edge count, not weighted cost",
+    "DFS": "O(V + E) - traversal/path discovery, not weighted cost",
+    "Dijkstra": "O((V + E) log V) - optimal for non-negative weights",
+    "A*": "O((V + E) log V) worst case - admissible weighted search",
 }
+
+
+def admissible_heuristic(graph, cost):
+    """A consistent bound in coordinate units, shared by gameplay and every Lab.
+
+    For each edge c(e) >= ratio * Euclidean(e); the triangle inequality
+    therefore bounds every path. Zero-cost roads correctly reduce the bound
+    to zero. Colocated endpoints impose no positive-distance constraint.
+    """
+    ratios = []
+    for edge in graph.edges.values():
+        a, b = graph.vertices[edge.from_id], graph.vertices[edge.to_id]
+        length = math.hypot(a.x - b.x, a.y - b.y)
+        if length > 1e-9 and edge.traversable():
+            ratios.append(cost(edge) / length)
+    ratio = min(ratios, default=0.0)
+
+    def heuristic(source, target):
+        a, b = graph.vertices[source], graph.vertices[target]
+        return math.hypot(a.x - b.x, a.y - b.y) * ratio
+
+    return heuristic
 
 
 class CostModel:
@@ -82,7 +105,7 @@ class CostModel:
 class RoutePlanner:
     def __init__(self, track: Track, preset: str = "balanced"):
         self.track = track
-        self.graph = track.graph()
+        self.graph = copy.deepcopy(track.graph())
         self.cost_model = CostModel(preset)
 
     def set_preset(self, preset: str) -> None:
@@ -98,30 +121,8 @@ class RoutePlanner:
         if normalized == "dijkstra":
             return dijkstra(self.graph, source, target, edge_cost=cost)
         if normalized == "astar":
-
-            def heuristic(a, b):
-                va, vb = self.graph.vertices[a], self.graph.vertices[b]
-                straight = math.hypot(va.x - vb.x, va.y - vb.y)
-                min_ratio = min(
-                    (
-                        cost(edge)
-                        / max(
-                            math.hypot(
-                                self.graph.vertices[edge.from_id].x
-                                - self.graph.vertices[edge.to_id].x,
-                                self.graph.vertices[edge.from_id].y
-                                - self.graph.vertices[edge.to_id].y,
-                            ),
-                            1e-9,
-                        )
-                        for edge in self.graph.edges.values()
-                        if edge.distance > 0
-                    ),
-                    default=0.0,
-                )
-                return straight * min_ratio
-
-            return astar(self.graph, source, target, edge_cost=cost, heuristic=heuristic)
+            return astar(self.graph, source, target, edge_cost=cost,
+                         heuristic=admissible_heuristic(self.graph, cost))
         raise ValueError("algorithm must be bfs, dfs, dijkstra or astar")
 
     def plan_checkpoints(
@@ -178,9 +179,11 @@ class RoutePlanner:
         destination: int,
         algorithm: str = "dijkstra",
         checkpoint_aware: bool = True,
+        include_resources: bool = True,
     ) -> dict | None:
         if checkpoint_aware:
-            return self.plan_checkpoints(source, algorithm=algorithm, destination=destination)
+            return self.plan_checkpoints(source, algorithm=algorithm, destination=destination,
+                                         include_resources=include_resources)
         result = self.plan_leg(source, destination, algorithm=algorithm)
         if not result.path:
             return None
@@ -198,7 +201,7 @@ class RoutePlanner:
             "counters": result.counters,
             "elapsed_ms": result.elapsed_ms,
             "complexity": ALGORITHM_COMPLEXITY.get(algorithm.title(), ALGORITHM_COMPLEXITY.get(algorithm, "")),
-            "resources": self.resource_plan(result.path),
+            "resources": self.resource_plan(result.path) if include_resources else None,
         }
 
     def compare_presets(
@@ -277,35 +280,42 @@ class RoutePlanner:
         purchase_cap: float = 40.0,
         stop_time: float = 3.0,
         max_nitro: int = 3,
+        continuation_paths: list[list[int]] | None = None,
     ) -> dict:
         """Use the existing refuelling DP and knapsack/greedy modules on one route."""
         scale = 10
         demands: list[int] = []
         stops: list[dict] = []
-        for source, target in zip(path, path[1:]):
-            edge = self.graph.edge_between(source, target)
-            if edge is None or not edge.traversable():
-                return {"fuel_feasible": False, "fuel": None, "nitro": {"dp": None, "greedy": None}}
-            demands.append(max(0, math.ceil(edge.effective_fuel() * scale)))
-            vertex = self.graph.vertices[source]
-            stops.append({"vertex_id": source, "available": vertex.type.value == "FuelStation" and vertex.active})
+        leg_sources = []
+        for lap_path in [path, *(continuation_paths or [])]:
+            for source, target in zip(lap_path, lap_path[1:]):
+                edge = self.graph.edge_between(source, target)
+                if edge is None or not edge.traversable():
+                    return {"fuel_feasible": False, "fuel": None, "nitro": {"dp": None, "greedy": None}}
+                demands.append(max(0, math.ceil(edge.effective_fuel() * scale)))
+                leg_sources.append(source)
+                vertex = self.graph.vertices[source]
+                stops.append({"vertex_id": source, "available": vertex.type.value == "FuelStation" and vertex.active})
         fuel_result = refuel_dp(
             stops,
             demands,
-            int(round(capacity * scale)),
-            int(round(starting_fuel * scale)),
-            purchase_cap=int(round(purchase_cap * scale)),
+            int(math.floor(capacity * scale + 1e-9)),
+            int(math.floor(starting_fuel * scale + 1e-9)),
+            purchase_cap=int(math.floor(purchase_cap * scale + 1e-9)),
             stop_time=stop_time,
         )
         required_stops = [
-            {"vertex_id": path[item["stop_index"]], "buy": item["buy"] / scale}
+            {"vertex_id": leg_sources[item["stop_index"]], "buy": item["buy"] / scale,
+             "leg_index": item["stop_index"]}
             for item in fuel_result.selected
             if item["buy"] > 0
         ]
         pickup_items = []
+        seen_pickups = set()
         for index, vertex_id in enumerate(path):
             vertex = self.graph.vertices[vertex_id]
-            if vertex.type.value == "NitroPickup" and vertex.active:
+            if vertex.type.value == "NitroPickup" and vertex.active and vertex_id not in seen_pickups:
+                seen_pickups.add(vertex_id)
                 pickup_items.append({"id": vertex_id, "cost": 1, "benefit": max(1, 6 - index / max(1, len(path)))})
         budget = max_nitro
         nitro_dp = knapsack_01(pickup_items, budget) if pickup_items else None

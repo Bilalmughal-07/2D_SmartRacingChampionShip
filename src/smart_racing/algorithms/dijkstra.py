@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-import heapq
 import math
 from itertools import count
 
 from smart_racing.algorithms.common import AlgorithmResult, Timer
+from smart_racing.algorithms.heap import BinaryHeap
 from smart_racing.model.graph import Graph
 
 
@@ -22,9 +22,9 @@ def dijkstra(
         parent: dict[int, tuple[int, int] | None] = {start: None}
         distances[start] = 0.0
         sequence = count()
-        heap: list[tuple[float, int, int]] = [(0.0, start, next(sequence))]
+        heap = BinaryHeap([(0.0, start, next(sequence))])
         while heap:
-            distance, node, _ = heapq.heappop(heap)
+            distance, node, _ = heap.pop()
             result.counters.heap_operations += 1
             if distance != distances[node]:
                 continue
@@ -39,15 +39,14 @@ def dijkstra(
                 if weight < 0:
                     raise ValueError("Dijkstra requires non-negative edge costs")
                 candidate = distance + weight
-                previous = parent.get(neighbor)
-                previous_id = previous[0] if isinstance(previous, tuple) else 10**9
-                if candidate < distances[neighbor] or (
-                    candidate == distances[neighbor] and node < previous_id
-                ):
+                # Keep the first equal-cost predecessor. Ordered neighbours
+                # and heap keys already make ties deterministic; reparenting
+                # on a zero-cost cycle can create a cyclic parent chain.
+                if candidate < distances[neighbor]:
                     distances[neighbor] = candidate
                     parent[neighbor] = (node, edge.id)
                     result.counters.relaxed_edges += 1
-                    heapq.heappush(heap, (candidate, neighbor, next(sequence)))
+                    heap.push((candidate, neighbor, next(sequence)))
                     result.counters.heap_operations += 1
                     if trace:
                         trace.emit(

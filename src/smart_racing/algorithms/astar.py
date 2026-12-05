@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-import heapq
 import math
 from itertools import count
 
 from smart_racing.algorithms.common import AlgorithmResult, Timer
+from smart_racing.algorithms.heap import BinaryHeap
 from smart_racing.model.graph import Graph
 
 
@@ -27,11 +27,9 @@ def astar(
         g_score[start] = 0.0
         parent: dict[int, tuple[int, int] | None] = {start: None}
         sequence = count()
-        heap: list[tuple[float, float, int, int]] = [
-            (heuristic(start, target), 0.0, start, next(sequence))
-        ]
+        heap = BinaryHeap([(heuristic(start, target), 0.0, start, next(sequence))])
         while heap:
-            _f, current_g, node, _ = heapq.heappop(heap)
+            _f, current_g, node, _ = heap.pop()
             result.counters.heap_operations += 1
             if current_g != g_score[node]:
                 continue
@@ -46,15 +44,10 @@ def astar(
                 if weight < 0:
                     raise ValueError("A* requires non-negative edge costs")
                 candidate = current_g + weight
-                previous = parent.get(neighbor)
-                previous_id = previous[0] if isinstance(previous, tuple) else 10**9
-                if candidate < g_score[neighbor] or (
-                    candidate == g_score[neighbor] and node < previous_id
-                ):
+                if candidate < g_score[neighbor]:
                     g_score[neighbor] = candidate
                     parent[neighbor] = (node, edge.id)
-                    heapq.heappush(
-                        heap,
+                    heap.push(
                         (
                             candidate + heuristic(neighbor, target),
                             candidate,

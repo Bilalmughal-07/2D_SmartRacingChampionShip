@@ -6,6 +6,9 @@ from pathlib import Path
 from smart_racing.model.graph import Edge, Track, Vertex, VertexType
 
 TRACK_DIR = Path(__file__).resolve().parents[1] / "tracks"
+FUEL_DISTANCE_RATIO = 2.95
+OBSTACLES_PER_TRACK = 3
+OBSTACLE_PENALTY = 3.0
 
 
 def _edge(edges, edge_id, source, target, distance, difficulty=2, shortcut=False, directed=False):
@@ -16,7 +19,9 @@ def _edge(edges, edge_id, source, target, distance, difficulty=2, shortcut=False
             target,
             float(distance),
             float(distance) / 4.0,
-            float(distance) / 12.0,
+            # Retuned after removing mid-edge over-consumption/refuelling;
+            # see docs/game_rules.md for the measured fuel-pressure rule.
+            float(distance) / FUEL_DISTANCE_RATIO,
             max(1, min(5, difficulty)),
             is_shortcut=shortcut,
             directed=directed,
@@ -46,6 +51,7 @@ def _finalize(index, name, theme, vertices, edges, checkpoints, finish, descript
     for order, vertex_id in enumerate(checkpoints, 1):
         vertices[vertex_id].type = VertexType.CHECKPOINT
         vertices[vertex_id].checkpoint_order = order
+    place_static_obstacles(vertices, edges, {0, finish}, rotate=5 * index)
     return Track(
         f"circuit_{index:02d}",
         name,
@@ -62,12 +68,24 @@ def _finalize(index, name, theme, vertices, edges, checkpoints, finish, descript
     )
 
 
+def place_static_obstacles(vertices, edges, forbidden: set[int], rotate: int = 0):
+    """Put OBSTACLE_PENALTY on roads chosen by graph-aware backtracking."""
+    from smart_racing.algorithms.backtracking import place_obstacles_backtracking
+    from smart_racing.model.graph import Graph
+
+    result = place_obstacles_backtracking(Graph(vertices, edges), OBSTACLES_PER_TRACK, forbidden, min_gap=2, rotate=rotate)
+    chosen = set(result.placements) if result.valid else set()
+    for edge in edges:
+        edge.obstacle_penalty = OBSTACLE_PENALTY if edge.id in chosen else 0.0
+    return result
+
+
 def _emerald_loop() -> Track:
     points = [
         (400, 90), (560, 120), (680, 200), (720, 330), (680, 480), (560, 570),
-        (400, 610), (240, 570), (120, 480), (80, 330), (120, 190), (240, 120),
+        (400, 610), (240, 570), (120, 480), (80, 330), (120, 190), (400, 90),
         (400, 250), (400, 450), (255, 350), (545, 350), (265, 160), (535, 500),
-        (620, 255), (180, 410), (400, 350), (255, 350),
+        (620, 255), (180, 410), (400, 350), (255, 430),
     ]
     vertices = _make_vertices(points)
     for vertex_id, vertex_type in [
@@ -100,7 +118,7 @@ def _emerald_loop() -> Track:
     )
     return _finalize(
         1,
-        "Circuit 1 — Emerald Loop",
+        "Circuit 1 - Emerald Loop",
         "emerald",
         vertices,
         edges,
@@ -114,7 +132,7 @@ def _canyon_switchbacks() -> Track:
     points = [
         (100, 600), (180, 520), (300, 560), (420, 490), (540, 540), (680, 450),
         (560, 370), (680, 290), (520, 240), (640, 150), (470, 100), (360, 220),
-        (250, 300), (430, 320), (300, 430), (100, 430),
+        (250, 300), (430, 320), (300, 430), (100, 600),
     ]
     points.extend(
         [
@@ -161,7 +179,7 @@ def _canyon_switchbacks() -> Track:
     )
     return _finalize(
         2,
-        "Circuit 2 — Canyon Switchbacks",
+        "Circuit 2 - Canyon Switchbacks",
         "canyon",
         vertices,
         edges,
@@ -175,7 +193,7 @@ def _metro_grid() -> Track:
     points = [
         (100, 100), (260, 100), (420, 100), (580, 100), (700, 210), (700, 360),
         (700, 510), (580, 620), (420, 660), (260, 620), (100, 510), (100, 300),
-        (260, 260), (420, 260), (580, 260), (580, 440), (760, 360), (260, 690),
+        (260, 260), (420, 260), (580, 260), (100, 100), (760, 360), (260, 690),
         (340, 260), (640, 570), (420, 360), (260, 440), (580, 520), (100, 260),
     ]
     vertices = _make_vertices(points)
@@ -215,7 +233,7 @@ def _metro_grid() -> Track:
     checkpoints = list(range(1, 11))
     return _finalize(
         3,
-        "Circuit 3 — Metro Grid",
+        "Circuit 3 - Metro Grid",
         "metro",
         vertices,
         edges,

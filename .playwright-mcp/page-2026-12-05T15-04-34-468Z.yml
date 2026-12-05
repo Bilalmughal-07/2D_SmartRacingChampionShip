@@ -1,0 +1,46 @@
+- main [ref=e2]:
+  - generic [ref=e3]:
+    - generic [ref=e4]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: SMART RACING
+        - generic [ref=e9]: CHAMPIONSHIP v1.0
+      - generic [ref=e10]:
+        - generic [ref=e11]: DAA — FAST-NUCES ISB
+        - generic "Game server connected" [ref=e12]: ENGINE ONLINE
+    - generic [ref=e13]:
+      - heading "Smart Racing Championship" [level=1] [ref=e15]: Smart RacingChampionship
+      - paragraph [ref=e16]: A graph-based racing game demonstrating 12 algorithms from pathfinding to sorting. Build routes, race opponents, and visualize every step.
+    - navigation "Main navigation" [ref=e17]:
+      - link [ref=e18] [cursor=pointer]:
+        - /url: "#/dashboard"
+        - generic [ref=e25]:
+          - heading "Championship" [level=3] [ref=e26]
+          - paragraph [ref=e27]: Plan a route, then race 3 circuits for the title.
+      - link [ref=e29] [cursor=pointer]:
+        - /url: "#/explorer"
+        - generic [ref=e36]:
+          - heading "Quick Race" [level=3] [ref=e37]
+          - paragraph [ref=e38]: Choose a feasible route, then race the field.
+      - link [ref=e40] [cursor=pointer]:
+        - /url: "#/lab"
+        - generic [ref=e50]:
+          - heading "Algorithm Lab" [level=3] [ref=e51]
+          - paragraph [ref=e52]: Step through 12 algorithms. See every move.
+      - link [ref=e54] [cursor=pointer]:
+        - /url: "#/dashboard"
+        - generic [ref=e61]:
+          - heading "Dashboard" [level=3] [ref=e62]
+          - paragraph [ref=e63]: Standings, records, and race-by-race stats.
+    - generic [ref=e65]:
+      - generic [ref=e66]:
+        - generic [ref=e67]: "3"
+        - generic [ref=e68]: CIRCUITS
+      - generic [ref=e69]:
+        - generic [ref=e70]: "12"
+        - generic [ref=e71]: ALGORITHMS
+      - generic [ref=e72]:
+        - generic [ref=e73]: "4"
+        - generic [ref=e74]: RACERS
+      - generic [ref=e75]:
+        - generic [ref=e76]: "6"
+        - generic [ref=e77]: EVENT TYPES

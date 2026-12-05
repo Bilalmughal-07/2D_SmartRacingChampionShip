@@ -1,0 +1,97 @@
+- main [ref=f1e2]:
+  - generic [ref=f1e328]:
+    - img "Live race on Circuit 1 - Emerald Loop" [ref=f1e329]:
+      - generic [ref=f1e330]:
+        - generic [ref=f1e2034]:
+          - generic "Obstacle on road E6" [ref=f1e2035]
+          - generic "Obstacle on road E9" [ref=f1e2045]
+          - generic "Obstacle on road E16" [ref=f1e2055]
+        - generic [ref=f1e2065]: START / FINISH
+        - generic [ref=f1e2072]:
+          - generic [ref=f1e2073]: "1"
+          - generic [ref=f1e2079]: "2"
+          - generic [ref=f1e2085]: "3"
+          - generic [ref=f1e2091]: "4"
+          - generic [ref=f1e2097]: "5"
+          - generic [ref=f1e2103]: "6"
+          - generic [ref=f1e2109]: "7"
+          - generic [ref=f1e2115]: "8"
+          - generic [ref=f1e2121]: "9"
+          - generic [ref=f1e2127]: "10"
+          - generic [ref=f1e2133]: FUEL
+          - generic [ref=f1e2141]: FUEL
+          - generic [ref=f1e2157]: NO EXIT
+        - generic [ref=f1e2160]:
+          - generic [ref=f1e2161]: P
+          - generic [ref=f1e2180]: "2"
+          - generic [ref=f1e2198]: "3"
+          - generic [ref=f1e2216]: "4"
+    - generic "Standings" [ref=f1e2234]:
+      - generic [ref=f1e2235]: CIRCUIT 1 - EMERALD LOOP
+      - generic [ref=f1e2236]:
+        - generic [ref=f1e2237]:
+          - generic [ref=f1e2238]: "1"
+          - generic [ref=f1e2240]: Player
+          - generic [ref=f1e2241]: L1 · CP0
+        - generic [ref=f1e2242]:
+          - generic [ref=f1e2243]: "2"
+          - generic [ref=f1e2245]: Navigator
+          - generic [ref=f1e2246]: L1 · CP0
+        - generic [ref=f1e2247]:
+          - generic [ref=f1e2248]: "3"
+          - generic [ref=f1e2250]: Shortcut
+          - generic [ref=f1e2251]: L1 · CP0
+        - generic [ref=f1e2252]:
+          - generic [ref=f1e2253]: "4"
+          - generic [ref=f1e2255]: Distance
+          - generic [ref=f1e2256]: L1 · CP0
+    - generic [ref=f1e2257]:
+      - generic [ref=f1e2258]:
+        - generic [ref=f1e2259]: LAP
+        - generic [ref=f1e2260]: "1"
+        - generic [ref=f1e2261]: /2
+      - generic [ref=f1e2262]: 00:00.0
+      - generic [ref=f1e2263]:
+        - generic [ref=f1e2264]: POS
+        - generic [ref=f1e2265]: "1"
+        - generic [ref=f1e2266]: /4
+    - generic [ref=f1e2267]:
+      - 'button "Camera: Follow" [ref=f1e2268] [cursor=pointer]'
+      - button "Sim ×1" [ref=f1e2269] [cursor=pointer]
+      - button "Pause" [ref=f1e2270] [cursor=pointer]
+      - 'button "Sound: On" [ref=f1e2271] [cursor=pointer]'
+      - 'button "Music: Aitebar - Vital Signs" [ref=f1e2272] [cursor=pointer]'
+      - link "Exit" [ref=f1e2273] [cursor=pointer]:
+        - /url: "#/explorer"
+    - generic "Car telemetry" [ref=f1e2274]:
+      - generic [ref=f1e2296]:
+        - generic [ref=f1e2297]: "0"
+        - generic [ref=f1e2298]: KM/H
+      - generic [ref=f1e2299]:
+        - generic [ref=f1e2300]:
+          - generic [ref=f1e2301]: FUEL
+          - generic [ref=f1e2302]: "100"
+        - generic "25 % refuel threshold" [ref=f1e2305]
+        - generic [ref=f1e2306]:
+          - generic [ref=f1e2307]: CHECKPOINTS
+          - generic [ref=f1e2308]: 0/10
+        - generic [ref=f1e2320]:
+          - button "N NITRO 3" [ref=f1e2321] [cursor=pointer]:
+            - generic [ref=f1e2322]: "N"
+            - text: NITRO
+            - generic [ref=f1e2323]: "3"
+          - button "S SPRINT" [ref=f1e2324] [cursor=pointer]:
+            - generic [ref=f1e2325]: S
+            - text: SPRINT
+          - button "R PIT" [ref=f1e2326] [cursor=pointer]:
+            - generic [ref=f1e2327]: R
+            - text: PIT
+        - generic [ref=f1e2328]:
+          - generic [ref=f1e2329]: BEST LAP
+          - generic [ref=f1e2330]: "-"
+    - img "Minimap" [ref=f1e2332]
+    - generic [ref=f1e2370]:
+      - generic [ref=f1e2371]: BALANCED · Dijkstra
+      - heading "Circuit 1 - Emerald Loop" [level=2] [ref=f1e2372]
+      - button "Start engines" [ref=f1e2379] [cursor=pointer]
+      - generic [ref=f1e2380]: N nitro · S sprint · R pit stop at a station · C camera · P pause · M sound · T music

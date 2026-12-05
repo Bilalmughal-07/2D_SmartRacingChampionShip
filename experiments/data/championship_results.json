@@ -1,0 +1,307 @@
+{
+  "races": [
+    {
+      "track": "circuit_01",
+      "results": [
+        {
+          "race_id": "circuit_01",
+          "racer_id": 2,
+          "finish_position": 1,
+          "finish_time": 46.98333333333195,
+          "fastest_lap": 21.416666666666732,
+          "bonus_points": 0,
+          "points_awarded": 25,
+          "dnf": false,
+          "fuel_used": 120.564,
+          "nitro_used": 6,
+          "completed_checkpoints": 20,
+          "event_count": 7,
+          "mode": "",
+          "round_index": null
+        },
+        {
+          "race_id": "circuit_01",
+          "racer_id": 3,
+          "finish_position": 2,
+          "finish_time": 51.916666666665,
+          "fastest_lap": 25.266666666666513,
+          "bonus_points": 0,
+          "points_awarded": 18,
+          "dnf": false,
+          "fuel_used": 111.942,
+          "nitro_used": 3,
+          "completed_checkpoints": 20,
+          "event_count": 7,
+          "mode": "",
+          "round_index": null
+        },
+        {
+          "race_id": "circuit_01",
+          "racer_id": 4,
+          "finish_position": 3,
+          "finish_time": 53.31666666666492,
+          "fastest_lap": 25.149999999999853,
+          "bonus_points": 0,
+          "points_awarded": 15,
+          "dnf": false,
+          "fuel_used": 76.933,
+          "nitro_used": 0,
+          "completed_checkpoints": 20,
+          "event_count": 7,
+          "mode": "",
+          "round_index": null
+        },
+        {
+          "race_id": "circuit_01",
+          "racer_id": 1,
+          "finish_position": 4,
+          "finish_time": 54.76666666666484,
+          "fastest_lap": 26.24999999999979,
+          "bonus_points": 0,
+          "points_awarded": 12,
+          "dnf": false,
+          "fuel_used": 76.644,
+          "nitro_used": 0,
+          "completed_checkpoints": 20,
+          "event_count": 7,
+          "mode": "",
+          "round_index": null
+        }
+      ],
+      "events": [
+        "t=12.0: road_blockage target=26",
+        "t=22.0: nitro_booster target=18",
+        "t=24.0: road_reopen target=26",
+        "t=27.0: shortcut_toggle target=12",
+        "t=34.0: fuel_station target=17",
+        "t=41.0: oil_spill target=27",
+        "t=47.0: shortcut_toggle target=12"
+      ]
+    },
+    {
+      "track": "circuit_02",
+      "results": [
+        {
+          "race_id": "circuit_02",
+          "racer_id": 4,
+          "finish_position": 1,
+          "finish_time": 80.51666666666338,
+          "fastest_lap": 39.799999999997745,
+          "bonus_points": 0,
+          "points_awarded": 25,
+          "dnf": false,
+          "fuel_used": 130.812,
+          "nitro_used": 0,
+          "completed_checkpoints": 20,
+          "event_count": 11,
+          "mode": "",
+          "round_index": null
+        },
+        {
+          "race_id": "circuit_02",
+          "racer_id": 2,
+          "finish_position": 2,
+          "finish_time": 80.71666666666337,
+          "fastest_lap": 37.98333333333246,
+          "bonus_points": 0,
+          "points_awarded": 18,
+          "dnf": false,
+          "fuel_used": 164.253,
+          "nitro_used": 4,
+          "completed_checkpoints": 20,
+          "event_count": 11,
+          "mode": "",
+          "round_index": null
+        },
+        {
+          "race_id": "circuit_02",
+          "racer_id": 1,
+          "finish_position": 3,
+          "finish_time": 82.76666666666326,
+          "fastest_lap": 40.74999999999769,
+          "bonus_points": 0,
+          "points_awarded": 15,
+          "dnf": false,
+          "fuel_used": 127.593,
+          "nitro_used": 0,
+          "completed_checkpoints": 20,
+          "event_count": 11,
+          "mode": "",
+          "round_index": null
+        },
+        {
+          "race_id": "circuit_02",
+          "racer_id": 3,
+          "finish_position": 4,
+          "finish_time": 88.06666666666295,
+          "fastest_lap": 41.88333333333224,
+          "bonus_points": 0,
+          "points_awarded": 12,
+          "dnf": false,
+          "fuel_used": 174.584,
+          "nitro_used": 4,
+          "completed_checkpoints": 20,
+          "event_count": 11,
+          "mode": "",
+          "round_index": null
+        }
+      ],
+      "events": [
+        "t=12.0: road_blockage target=42",
+        "t=21.0: ignored nitro_booster (nitro pickup 24 is already active)",
+        "t=24.0: road_reopen target=42",
+        "t=28.0: shortcut_toggle target=16",
+        "t=31.0: fuel_station target=23",
+        "t=38.0: oil_spill target=2",
+        "t=48.0: shortcut_toggle target=16",
+        "t=58.0: effect_expire target=2",
+        "t=58.0: speed_restriction target=27",
+        "t=61.0: fuel_station_restore target=23",
+        "t=73.0: effect_expire target=27"
+      ]
+    },
+    {
+      "track": "circuit_03",
+      "results": [
+        {
+          "race_id": "circuit_03",
+          "racer_id": 2,
+          "finish_position": 1,
+          "finish_time": 65.61666666666423,
+          "fastest_lap": 31.966666666666132,
+          "bonus_points": 0,
+          "points_awarded": 25,
+          "dnf": false,
+          "fuel_used": 119.082,
+          "nitro_used": 3,
+          "completed_checkpoints": 20,
+          "event_count": 12,
+          "mode": "",
+          "round_index": null
+        },
+        {
+          "race_id": "circuit_03",
+          "racer_id": 1,
+          "finish_position": 2,
+          "finish_time": 67.99999999999743,
+          "fastest_lap": 33.999999999998074,
+          "bonus_points": 0,
+          "points_awarded": 18,
+          "dnf": false,
+          "fuel_used": 98.441,
+          "nitro_used": 0,
+          "completed_checkpoints": 20,
+          "event_count": 12,
+          "mode": "",
+          "round_index": null
+        },
+        {
+          "race_id": "circuit_03",
+          "racer_id": 4,
+          "finish_position": 3,
+          "finish_time": 69.26666666666402,
+          "fastest_lap": 33.299999999998114,
+          "bonus_points": 0,
+          "points_awarded": 15,
+          "dnf": false,
+          "fuel_used": 101.833,
+          "nitro_used": 0,
+          "completed_checkpoints": 20,
+          "event_count": 12,
+          "mode": "",
+          "round_index": null
+        },
+        {
+          "race_id": "circuit_03",
+          "racer_id": 3,
+          "finish_position": 4,
+          "finish_time": 79.5833333333301,
+          "fastest_lap": 32.41666666666611,
+          "bonus_points": 0,
+          "points_awarded": 12,
+          "dnf": false,
+          "fuel_used": 152.037,
+          "nitro_used": 4,
+          "completed_checkpoints": 20,
+          "event_count": 12,
+          "mode": "",
+          "round_index": null
+        }
+      ],
+      "events": [
+        "t=12.0: road_blockage target=26",
+        "t=23.0: nitro_booster target=19",
+        "t=24.0: road_reopen target=26",
+        "t=26.0: shortcut_toggle target=14",
+        "t=35.0: fuel_station target=17",
+        "t=42.0: oil_spill target=21",
+        "t=46.0: shortcut_toggle target=14",
+        "t=48.0: nitro_expire target=19",
+        "t=57.0: speed_restriction target=26",
+        "t=62.0: effect_expire target=21",
+        "t=65.0: fuel_station_restore target=17",
+        "t=72.0: effect_expire target=26"
+      ]
+    }
+  ],
+  "standings": [
+    {
+      "racer_id": 2,
+      "name": "Navigator",
+      "total_points": 68,
+      "wins": 2,
+      "sum_of_finish_positions": 4,
+      "best_fastest_lap": 21.416666666666732
+    },
+    {
+      "racer_id": 4,
+      "name": "Distance",
+      "total_points": 55,
+      "wins": 1,
+      "sum_of_finish_positions": 7,
+      "best_fastest_lap": 25.149999999999853
+    },
+    {
+      "racer_id": 1,
+      "name": "Player",
+      "total_points": 45,
+      "wins": 0,
+      "sum_of_finish_positions": 9,
+      "best_fastest_lap": 26.24999999999979
+    },
+    {
+      "racer_id": 3,
+      "name": "Shortcut",
+      "total_points": 42,
+      "wins": 0,
+      "sum_of_finish_positions": 10,
+      "best_fastest_lap": 25.266666666666513
+    }
+  ],
+  "top_3": [
+    {
+      "racer_id": 2,
+      "name": "Navigator",
+      "total_points": 68,
+      "wins": 2,
+      "sum_of_finish_positions": 4,
+      "best_fastest_lap": 21.416666666666732
+    },
+    {
+      "racer_id": 4,
+      "name": "Distance",
+      "total_points": 55,
+      "wins": 1,
+      "sum_of_finish_positions": 7,
+      "best_fastest_lap": 25.149999999999853
+    },
+    {
+      "racer_id": 1,
+      "name": "Player",
+      "total_points": 45,
+      "wins": 0,
+      "sum_of_finish_positions": 9,
+      "best_fastest_lap": 26.24999999999979
+    }
+  ]
+}
