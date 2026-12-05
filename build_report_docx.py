@@ -10,17 +10,16 @@ Output:
 
 import csv
 import json
-import os
 import sys
 from pathlib import Path
 
 try:
     from docx import Document
-    from docx.shared import Pt, Cm, RGBColor, Inches
-    from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.enum.table import WD_TABLE_ALIGNMENT
-    from docx.oxml.ns import qn
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Cm, Inches, Pt, RGBColor
 except ImportError:
     sys.exit("python-docx is required. Install it with: pip install python-docx")
 
@@ -52,7 +51,7 @@ def _json(name):
 
 # ── algorithm details ───────────────────────────────────────────────────────
 sys.path.insert(0, str(ROOT / "docs"))
-from report_algorithm_details import ALGORITHM_DETAILS  # noqa: E402
+from report_algorithm_details import ALGORITHM_DETAILS  # noqa: E402, I001
 
 
 # ═══════════════════════════════════════════════════════════════════════════
