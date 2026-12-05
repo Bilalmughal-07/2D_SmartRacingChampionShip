@@ -40,7 +40,9 @@ from smart_racing.services.track_validator import TrackValidator
 
 
 def _root() -> Path:
-    return Path(__file__).resolve().parents[3]
+    from smart_racing.paths import resource_root
+
+    return resource_root()
 
 
 def _clamp(value: float, low: float, high: float) -> float:
@@ -1280,6 +1282,9 @@ class TrackExplorerView(ArcadeView):
             self.status_message = f"Route error: {exc}"
             self.status_color = CORAL
         self.route_result = result
+        if result and self.explorer_mode == "full_race":
+            laps = int(getattr(self.session, "quick_race_config", {}).get("laps", self.track.laps))
+            result["resources"] = planner.resource_plan(result["path"], continuation_paths=[result["path"]] * (laps - 1))
         if result is None or not result.get("metrics", {}).get("valid"):
             self.route_state = "ROUTE_INVALID"
             self.status_message = "Destination is unreachable under the current directed/open-road graph."
@@ -1334,6 +1339,12 @@ class TrackExplorerView(ArcadeView):
             weighted_algorithm,
             checkpoint_aware=self.explorer_mode == "full_race",
         )
+        if self.explorer_mode == "full_race":
+            laps = int(getattr(self.session, "quick_race_config", {}).get("laps", self.track.laps))
+            for candidate in self.comparison.values():
+                if candidate:
+                    planner.set_preset(candidate["preset"])
+                    candidate["resources"] = planner.resource_plan(candidate["path"], continuation_paths=[candidate["path"]] * (laps - 1))
         self.comparison_selected_preset = self.preset if self.algorithm in {"Dijkstra", "A*"} else "balanced"
         self.comparison_candidates = [
             (f"{preset.title()} Route", self.comparison.get(preset))
@@ -1427,7 +1438,7 @@ class TrackExplorerView(ArcadeView):
                 "required_refuelling_stops": resources.get("required_refuelling_stops", []),
                 "resources": resources,
                 "resource_accepted": True,
-                "race_laps": int(self.session.quick_race_config.get("laps", self.track.laps)) if self.explorer_mode == "full_race" else 1,
+                "race_laps": int(getattr(self.session, "quick_race_config", {}).get("laps", self.track.laps)) if self.explorer_mode == "full_race" else 1,
             }
         )
         self.modal = None

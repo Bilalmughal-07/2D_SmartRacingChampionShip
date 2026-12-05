@@ -1,0 +1,188 @@
+- main [ref=e2]:
+  - generic [ref=e265]:
+    - generic [ref=e266]:
+      - generic [ref=e267]:
+        - link "Menu" [ref=e268] [cursor=pointer]:
+          - /url: "#/"
+        - generic [ref=e272]: Track Explorer
+        - radiogroup "Explorer mode" [ref=e273]:
+          - button "Full Race Plan" [ref=e274] [cursor=pointer]
+          - button "Free Exploration" [ref=e275] [cursor=pointer]
+      - generic [ref=e276]:
+        - generic [ref=e277]:
+          - generic [ref=e278]: Circuit
+          - combobox "Circuit" [ref=e279] [cursor=pointer]:
+            - option "Circuit 1 - Emerald Loop" [selected]
+            - option "Circuit 2 - Canyon Switchbacks"
+            - option "Circuit 3 - Metro Grid"
+            - option "+ Generate new circuit (MST + backtracking)…"
+        - generic [ref=e280]:
+          - generic [ref=e281]: Algorithm
+          - combobox "Algorithm" [ref=e282] [cursor=pointer]:
+            - option "Dijkstra" [selected]
+            - option "A*"
+            - option "BFS"
+            - option "DFS"
+        - radiogroup "Strategy preset" [ref=e283]:
+          - radio "Balanced" [checked] [ref=e284] [cursor=pointer]
+          - radio "Speed" [ref=e285] [cursor=pointer]
+          - radio "Economy" [ref=e286] [cursor=pointer]
+          - radio "Safety" [ref=e287] [cursor=pointer]
+    - generic [ref=e288]:
+      - generic [ref=e289]:
+        - img "Circuit 1 - Emerald Loop graph" [ref=e290]:
+          - generic "Obstacle (penalty 3)" [ref=e321]: "!"
+          - generic "Obstacle (penalty 3)" [ref=e324]: "!"
+          - generic "Obstacle (penalty 3)" [ref=e327]: "!"
+          - generic [ref=e330]:
+            - generic "Road E0 S-C1 · 12 · click to close" [ref=e331] [cursor=pointer]
+            - generic "Road E1 C1-C2 · 11 · click to close" [ref=e332] [cursor=pointer]
+            - generic "Road E2 C2-C3 · 11 · click to close" [ref=e333] [cursor=pointer]
+            - generic "Road E3 C3-C4 · 10 · click to close" [ref=e334] [cursor=pointer]
+            - generic "Road E4 C4-C5 · 10 · click to close" [ref=e335] [cursor=pointer]
+            - generic "Road E5 C5-C6 · 11 · click to close" [ref=e336] [cursor=pointer]
+            - generic "Road E6 C6-C7 · 11 · click to close" [ref=e337] [cursor=pointer]
+            - generic "Road E7 C7-C8 · 10 · click to close" [ref=e338] [cursor=pointer]
+            - generic "Road E8 C8-C9 · 10 · click to close" [ref=e339] [cursor=pointer]
+            - generic "Road E9 C9-C10 · 10 · click to close" [ref=e340] [cursor=pointer]
+            - generic "Road E10 C10-F · 10 · click to close" [ref=e341] [cursor=pointer]
+            - generic "Road E11 F-S · 9 · click to close"
+            - generic "Road E12 C1-V12 · 7 · click to close" [ref=e342] [cursor=pointer]
+            - generic "Road E13 V12-C2 · 7 · click to close" [ref=e343] [cursor=pointer]
+            - generic "Road E14 C5-V13 · 7 · click to close" [ref=e344] [cursor=pointer]
+            - generic "Road E15 V13-C6 · 7 · click to close"
+            - generic "Road E16 C2-V15 · 8 · click to close" [ref=e345] [cursor=pointer]
+            - generic "Road E17 V15-C3 · 8 · click to close" [ref=e346] [cursor=pointer]
+            - generic "Road E18 C7-V14 · 8 · click to close" [ref=e347] [cursor=pointer]
+            - generic "Road E19 V14-C8 · 8 · click to close" [ref=e348] [cursor=pointer]
+            - generic "Road E20 V12-V21 · 8 · click to close" [ref=e349] [cursor=pointer]
+            - generic "Road E21 V21-V13 · 8 · click to close" [ref=e350] [cursor=pointer]
+            - generic "Road E22 V15-V21 · 9 · click to close" [ref=e351] [cursor=pointer]
+            - generic "Road E23 V21-DE · 7 · click to close" [ref=e352] [cursor=pointer]
+            - generic "Road E24 C10-FU · 4 · click to close" [ref=e353] [cursor=pointer]
+            - generic "Road E25 FU-F · 4 · click to close" [ref=e354] [cursor=pointer]
+            - generic "Road E26 C5-FU · 4 · click to close" [ref=e355] [cursor=pointer]
+            - generic "Road E27 FU-C6 · 4 · click to close" [ref=e356] [cursor=pointer]
+            - generic "Road E28 C2-N · 3 · click to close" [ref=e357] [cursor=pointer]
+            - generic "Road E29 N-C3 · 3 · click to close" [ref=e358] [cursor=pointer]
+            - generic "Road E30 C8-N · 3 · click to close" [ref=e359] [cursor=pointer]
+            - generic "Road E31 N-C9 · 3 · click to close" [ref=e360] [cursor=pointer]
+          - generic "S/F · Start (V0)" [ref=e361]: S/F
+          - generic "C1 · Checkpoint (V1)" [ref=e364]: C1
+          - generic "C2 · Checkpoint (V2)" [ref=e368]: C2
+          - generic "C3 · Checkpoint (V3)" [ref=e372]: C3
+          - generic "C4 · Checkpoint (V4)" [ref=e376]: C4
+          - generic "C5 · Checkpoint (V5)" [ref=e380]: C5
+          - generic "C6 · Checkpoint (V6)" [ref=e384]: C6
+          - generic "C7 · Checkpoint (V7)" [ref=e388]: C7
+          - generic "C8 · Checkpoint (V8)" [ref=e392]: C8
+          - generic "C9 · Checkpoint (V9)" [ref=e396]: C9
+          - generic "C10 · Checkpoint (V10)" [ref=e400]: C10
+          - generic "V12 · Intersection (V12)" [ref=e404]: V12
+          - generic "V13 · Intersection (V13)" [ref=e408]: V13
+          - generic "V14 · Intersection (V14)" [ref=e412]: V14
+          - generic "V15 · Intersection (V15)" [ref=e416]: V15
+          - generic "FU · FuelStation (V16)" [ref=e420]: FU
+          - generic "FU · FuelStation (V17)" [ref=e424]: FU
+          - generic "N · NitroPickup (V18)" [ref=e428]: "N"
+          - generic "N · NitroPickup (V19)" [ref=e432]: "N"
+          - generic "DE · DeadEnd (V20)" [ref=e436]: DE
+          - generic "V21 · Intersection (V21)" [ref=e440]: V21
+        - generic [ref=e444]:
+          - generic [ref=e445]: Start/Finish
+          - generic [ref=e447]: Checkpoint
+          - generic [ref=e449]: Fuel
+          - generic [ref=e451]: Nitro
+          - generic [ref=e453]:
+            - generic [ref=e454]: "!"
+            - text: Obstacle
+          - generic [ref=e455]: Shortcut
+        - generic [ref=e457]: G=(V,E)|V|=22|E|=32 Click a road to close or reopen it
+      - complementary "Route details" [ref=e458]:
+        - generic [ref=e459]:
+          - generic [ref=e460]:
+            - generic [ref=e462]: Route A
+            - generic [ref=e463]: OPTIMAL
+          - generic [ref=e464]:
+            - generic [ref=e465]: S
+            - generic [ref=e467]: C1
+            - generic [ref=e469]: C2
+            - generic [ref=e471]: "N"
+            - generic [ref=e473]: C3
+            - generic [ref=e475]: C4
+            - generic [ref=e477]: C5
+            - generic [ref=e479]: FU
+            - generic [ref=e481]: C6
+            - generic [ref=e483]: C7
+            - generic [ref=e485]: C8
+            - generic [ref=e487]: "N"
+            - generic [ref=e489]: C9
+            - generic [ref=e491]: C10
+            - generic [ref=e493]: FU
+            - generic [ref=e495]: F
+          - generic [ref=e496]:
+            - generic [ref=e497]:
+              - generic [ref=e498]: DISTANCE
+              - generic [ref=e499]: 102units
+            - generic [ref=e500]:
+              - generic [ref=e501]: TIME
+              - generic [ref=e502]: 25.5s
+            - generic [ref=e503]:
+              - generic [ref=e504]: FUEL COST
+              - generic [ref=e505]: "37"
+            - generic [ref=e506]:
+              - generic [ref=e507]: DIFFICULTY
+              - generic [ref=e508]: 1.9/5
+          - generic [ref=e509]:
+            - generic [ref=e510]: WEIGHTED COST
+            - generic [ref=e511]: "5.170"
+          - generic [ref=e512]:
+            - generic [ref=e513]:
+              - generic [ref=e514]: FUEL PLAN · 2 LAPS (DP)
+              - generic [ref=e515]: feasible · 0 stops
+            - generic [ref=e516]:
+              - generic [ref=e517]: NITRO DP vs GREEDY
+              - generic [ref=e518]: 11.12 vs 11.12
+            - generic [ref=e519]:
+              - generic [ref=e520]: SEARCH
+              - generic [ref=e521]: Dijkstra · 41 expanded · 59 relaxed · 102 heap ops · 0.93 ms
+            - generic [ref=e522]:
+              - generic [ref=e523]: OBSTACLES ON ROUTE
+              - generic [ref=e524]: "2"
+          - generic [ref=e525]:
+            - generic [ref=e526]: Fuel feasible
+            - button "Select Route A" [ref=e527] [cursor=pointer]
+        - generic [ref=e528]:
+          - generic [ref=e529]: ROUTE B (compare preset)
+          - radiogroup "Route B preset" [ref=e530]:
+            - button "Auto" [ref=e531] [cursor=pointer]
+            - button "Balanced" [ref=e532] [cursor=pointer]
+            - button "Speed" [ref=e533] [cursor=pointer]
+            - button "Economy" [ref=e534] [cursor=pointer]
+            - button "Safety" [ref=e535] [cursor=pointer]
+        - generic [ref=e536]:
+          - generic [ref=e537]:
+            - generic [ref=e539]: Route B
+            - generic [ref=e540]: SAFETY PRESET
+          - generic [ref=e541]:
+            - generic [ref=e542]: S
+            - generic [ref=e544]: C1
+            - generic [ref=e546]: C2
+            - generic [ref=e548]: C3
+            - generic [ref=e550]: C4
+            - generic [ref=e552]: C5
+            - generic [ref=e554]: C6
+            - generic [ref=e556]: C7
+            - generic [ref=e558]: C8
+            - generic [ref=e560]: C9
+            - generic [ref=e562]: C10
+            - generic [ref=e564]: FU
+            - generic [ref=e566]: F
+          - generic [ref=e567]: distance 114 · time 28.5 s · fuel 42 · cost 4.553
+          - generic [ref=e568]:
+            - generic [ref=e569]: Fuel feasible
+            - button "Select Route B" [ref=e570] [cursor=pointer]
+        - generic [ref=e571]:
+          - status [ref=e572]: Select a fuel-feasible route to start.
+          - button "Start Race" [disabled] [ref=e573]
+          - button "Recalculate" [ref=e574] [cursor=pointer]

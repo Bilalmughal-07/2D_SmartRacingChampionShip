@@ -60,11 +60,13 @@ class GameSession:
 
     @classmethod
     def create(cls, tracks: list[Any], root: Path | None = None) -> "GameSession":
-        base = root or Path(__file__).resolve().parents[3]
+        from smart_racing.paths import data_root
+
+        base = root / "data" if root is not None else data_root()
         session = cls(
             tracks=tracks,
-            settings_path=base / "data" / "arcade_settings.json",
-            state_path=base / "data" / "arcade_session.json",
+            settings_path=base / "arcade_settings.json",
+            state_path=base / "arcade_session.json",
         )
         session.load()
         return session

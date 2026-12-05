@@ -1,0 +1,97 @@
+- main [ref=f15e2]:
+  - generic [ref=f15e3]:
+    - img "Live race on Circuit 1 - Emerald Loop" [ref=f15e4]:
+      - generic [ref=f15e5]:
+        - generic [ref=f15e1709]:
+          - generic "Obstacle on road E6" [ref=f15e1710]
+          - generic "Obstacle on road E9" [ref=f15e1720]
+          - generic "Obstacle on road E16" [ref=f15e1730]
+        - generic [ref=f15e1740]: START / FINISH
+        - generic [ref=f15e1747]:
+          - generic [ref=f15e1748]: "1"
+          - generic [ref=f15e1754]: "2"
+          - generic [ref=f15e1760]: "3"
+          - generic [ref=f15e1766]: "4"
+          - generic [ref=f15e1772]: "5"
+          - generic [ref=f15e1778]: "6"
+          - generic [ref=f15e1784]: "7"
+          - generic [ref=f15e1790]: "8"
+          - generic [ref=f15e1796]: "9"
+          - generic [ref=f15e1802]: "10"
+          - generic [ref=f15e1808]: FUEL
+          - generic [ref=f15e1816]: FUEL
+          - generic [ref=f15e1832]: NO EXIT
+        - generic [ref=f15e1835]:
+          - generic [ref=f15e1836]: P
+          - generic [ref=f15e1855]: "2"
+          - generic [ref=f15e1873]: "3"
+          - generic [ref=f15e1891]: "4"
+    - generic "Standings" [ref=f15e1909]:
+      - generic [ref=f15e1910]: CIRCUIT 1 - EMERALD LOOP
+      - generic [ref=f15e1911]:
+        - generic [ref=f15e1912]:
+          - generic [ref=f15e1913]: "1"
+          - generic [ref=f15e1915]: Player
+          - generic [ref=f15e1916]: L1 · CP0
+        - generic [ref=f15e1917]:
+          - generic [ref=f15e1918]: "2"
+          - generic [ref=f15e1920]: Navigator
+          - generic [ref=f15e1921]: L1 · CP0
+        - generic [ref=f15e1922]:
+          - generic [ref=f15e1923]: "3"
+          - generic [ref=f15e1925]: Shortcut
+          - generic [ref=f15e1926]: L1 · CP0
+        - generic [ref=f15e1927]:
+          - generic [ref=f15e1928]: "4"
+          - generic [ref=f15e1930]: Distance
+          - generic [ref=f15e1931]: L1 · CP0
+    - generic [ref=f15e1932]:
+      - generic [ref=f15e1933]:
+        - generic [ref=f15e1934]: LAP
+        - generic [ref=f15e1935]: "1"
+        - generic [ref=f15e1936]: /2
+      - generic [ref=f15e1937]: 00:00.0
+      - generic [ref=f15e1938]:
+        - generic [ref=f15e1939]: POS
+        - generic [ref=f15e1940]: "1"
+        - generic [ref=f15e1941]: /4
+    - generic [ref=f15e1942]:
+      - 'button "Camera: Follow" [ref=f15e1943] [cursor=pointer]'
+      - button "Sim ×1" [ref=f15e1944] [cursor=pointer]
+      - button "Pause" [ref=f15e1945] [cursor=pointer]
+      - 'button "Sound: On" [ref=f15e1946] [cursor=pointer]'
+      - 'button "Music: Neon Synthwave" [ref=f15e1947] [cursor=pointer]'
+      - link "Exit" [ref=f15e1948] [cursor=pointer]:
+        - /url: "#/explorer"
+    - generic "Car telemetry" [ref=f15e1949]:
+      - generic [ref=f15e1971]:
+        - generic [ref=f15e1972]: "0"
+        - generic [ref=f15e1973]: KM/H
+      - generic [ref=f15e1974]:
+        - generic [ref=f15e1975]:
+          - generic [ref=f15e1976]: FUEL
+          - generic [ref=f15e1977]: "100"
+        - generic "25 % refuel threshold" [ref=f15e1980]
+        - generic [ref=f15e1981]:
+          - generic [ref=f15e1982]: CHECKPOINTS
+          - generic [ref=f15e1983]: 0/10
+        - generic [ref=f15e1995]:
+          - button "N NITRO 3" [ref=f15e1996] [cursor=pointer]:
+            - generic [ref=f15e1997]: "N"
+            - text: NITRO
+            - generic [ref=f15e1998]: "3"
+          - button "S SPRINT" [ref=f15e1999] [cursor=pointer]:
+            - generic [ref=f15e2000]: S
+            - text: SPRINT
+          - button "R PIT" [ref=f15e2001] [cursor=pointer]:
+            - generic [ref=f15e2002]: R
+            - text: PIT
+        - generic [ref=f15e2003]:
+          - generic [ref=f15e2004]: BEST LAP
+          - generic [ref=f15e2005]: "-"
+    - img "Minimap" [ref=f15e2007]
+    - generic [ref=f15e2045]:
+      - generic [ref=f15e2046]: BALANCED · Dijkstra
+      - heading "Circuit 1 - Emerald Loop" [level=2] [ref=f15e2047]
+      - button "Start engines" [ref=f15e2054] [cursor=pointer]
+      - generic [ref=f15e2055]: N nitro · S sprint · R pit stop at a station · C camera · P pause · M sound · T music

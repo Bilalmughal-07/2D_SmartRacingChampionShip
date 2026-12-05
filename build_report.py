@@ -14,13 +14,17 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.platypus import (
     Image,
+    KeepTogether,
     PageBreak,
     Paragraph,
+    Preformatted,
     SimpleDocTemplate,
     Spacer,
     Table,
     TableStyle,
 )
+
+from docs.report_algorithm_details import ALGORITHM_DETAILS
 
 ROOT = Path(__file__).resolve().parent
 OUTPUT = ROOT / "output" / "pdf" / "Smart_Racing_Technical_Report.pdf"
@@ -162,8 +166,9 @@ def experiment_sections(styles, body):
     summary = read_json("summary.json")
     env = (
         f"Environment: {meta.get('platform', platform.platform())}; Python {str(meta.get('python', platform.python_version())).split()[0]}; "
+        f"CPU {meta.get('processor', meta.get('machine', 'unrecorded'))}; logical CPUs {meta.get('logical_cpus', 'unrecorded')}; "
         f"seed {meta.get('seed', '-')}; {meta.get('warmup', 2)} warm-up runs then {meta.get('repetitions', 5)} timed runs (mean/median/std). "
-        f"Timing: {meta.get('timing', 'perf_counter')}. Theoretical complexity is discussed separately from measured runtime."
+        f"Timing: {meta.get('timing', 'perf_counter')}. Individual repetitions are preserved in experiments/data/timing_samples.csv. Theoretical complexity is discussed separately from measured runtime."
     )
     story = [Paragraph(env, body), Spacer(1, 6)]
     for spec in EXPERIMENTS:
@@ -287,11 +292,11 @@ def build():
             body,
         ),
         Paragraph(
-            "The implementation freezes 100 fuel units, fuelCost = distance / 3 per road (tuned by simulation so fuel is decisive: every racer burns at least 75% of a tank in a 2-lap race and at least half of the field must refuel), a 40-unit station purchase cap, a 3-second positive-purchase stop, three nitro charges, two laps, three static obstacles per circuit (penalty 3, placed by backtracking) and a 600-second race limit. Event ordering is (triggerTime, priority, insertionSequence). Finished ties use racer ID; unfinished racers are ranked by completed laps, checkpoints, elapsed time, and racer ID.",
+            "The implementation freezes 100 fuel units, fuelCost = distance / 2.95 per road (tuned by simulation so fuel is decisive: every racer burns at least 75% of a tank in a 2-lap race and at least half of the field must refuel), a 40-unit station purchase cap, a 3-second positive-purchase stop, three nitro charges, two laps, three static obstacles per circuit (penalty 3, placed by backtracking) and a 600-second race limit. Event ordering is (triggerTime, priority, insertionSequence). Finished ties use racer ID; unfinished racers are ranked by completed laps, checkpoints, elapsed time, and racer ID.",
             body,
         ),
         Paragraph(
-            "The same rules apply to the player and the opponents: full throttle equals the AI's normal pace, sprint is available to every racer (opponents use it by a fixed rule), and every racer below 25% fuel detours to a reachable station. The recovery policy is identical for all racers: with no legal route a racer waits (elapsed time keeps counting) and is marked DNF after 10 s if no scheduled event can reopen a road, or after 60 s in any case; a racer without fuel for the rest of its current road is marked DNF after 5 s unless it waits at a station that may reopen.",
+            "The same rules apply to the player and the opponents: full throttle equals the AI's normal pace, sprint is available to every racer (opponents use it by a fixed rule), and every racer shares refuelling and recovery rules. DP identifies required fuel stops over the remaining laps; the engine purchases up to the legal 40-unit cap there to retain an event/boost reserve. Refuelling is permitted only at a vertex, never mid-road. The recovery policy is identical for all racers: with no legal route a racer waits (elapsed time keeps counting) and is marked DNF after 10 s if no scheduled event can reopen a road, or after 60 s in any case; a racer without fuel for the rest of its current road is marked DNF after 5 s unless it waits at a station that may reopen.",
             body,
         ),
         Paragraph("4. Algorithm Design and Integration", styles["Heading1"]),
@@ -318,6 +323,14 @@ def build():
         PageBreak(),
     ]
     story += [
+        Paragraph("4.1 Pseudocode and Correctness", styles["Heading1"]),
+    ]
+    code_style = ParagraphStyle("AlgorithmCode", fontName="Courier", fontSize=8, leading=11,
+                                spaceBefore=5, spaceAfter=8)
+    for name, pseudocode, reasoning in ALGORITHM_DETAILS:
+        story += [KeepTogether([Paragraph(name, styles["Heading2"]),
+                  Preformatted(pseudocode, code_style), Paragraph(reasoning, body), Spacer(1, 10)])]
+    story += [PageBreak(),
         Paragraph("5. Gameplay Integration", styles["Heading1"]),
         Paragraph(
             "During planning, BFS and DFS explore graph structure; Dijkstra and A* plan checkpoint-aware route legs; DP and Greedy recommend pickup/refuelling decisions. During racing, the event heap applies closures and temporary restrictions, the graph is updated in place, and each affected racer recalculates from its current state. Opponents follow fixed strategies and share fuel, checkpoint, route, and recovery rules with the player.",
@@ -333,7 +346,7 @@ def build():
         ),
         Paragraph("6. Testing Strategy", styles["Heading1"]),
         Paragraph(
-            "Automated tests cover empty/singleton/disconnected/cyclic/branching/dead-end graphs; source-equals-target and unreachable routing; blocked and zero-weight edges; fuel and capacity limits; unavailable stations; zero-cost items; event ties, cancellations, expirations, and overlapping effects; duplicate-heavy sorting; and complete deterministic races.",
+            "Automated tests cover empty/singleton/disconnected/cyclic/branching/dead-end graphs; source-equals-target and unreachable routing; blocked roads, zero-weight parent cycles and Lab A* heuristic parity; fuel and capacity limits; unavailable stations; zero-cost items; event ties, cancellations, expirations, and overlapping effects; duplicate-heavy sorting; and complete deterministic races.",
             body,
         ),
         Paragraph(
@@ -355,7 +368,7 @@ def build():
             body,
         ),
         Paragraph(
-            "Advanced challenges completed: (1) automatic track generation with an MST backbone, extra roads, backtracking placement and a validator that rejects broken candidates (python run_generate_track.py, or 'Generate new circuit' in the web Track Explorer); (2) multi-objective planning with Balanced, Speed, Economy and Safety presets that select different routes on the same circuit; (3) live championship analytics with a size-k heap top-k compared against full sorting. Future work could add a Pareto-front planner instead of one weighted scalar cost, richer generation controls, and sound/assets.",
+            "Advanced challenges completed: (1) automatic track generation with an MST backbone, extra roads, backtracking placement and a validator that rejects broken candidates (python run_generate_track.py, or 'Generate new circuit' in the web Track Explorer); (2) multi-objective planning with Balanced, Speed, Economy and Safety presets that select different routes on the same circuit; (3) live championship analytics with a size-k heap top-k compared against full sorting. Future work could add a Pareto-front planner instead of one weighted scalar cost, richer generation controls and a persisted mid-race checkpoint save. Group identity fields remain draft placeholders until the actual member details are supplied.",
             body,
         ),
         Paragraph("9. Conclusion", styles["Heading1"]),
@@ -364,7 +377,7 @@ def build():
             body,
         ),
         Paragraph(
-            "References and acknowledgements: Python standard library, pygame-ce, matplotlib, pytest, and the supplied Smart Racing Championship project specification.",
+            "References and acknowledgements: the supplied Smart Racing Championship project specification; Python standard library; pygame-ce (LGPL); Arcade and pyglet (BSD); Matplotlib (PSF-based license); ReportLab (BSD); pytest (MIT); Ruff (MIT); PyInstaller (GPL with bootloader exception). The original generated menu background is bundled; race artwork and audio are procedural. See LICENSES.md for source links and web-font attribution.",
             body,
         ),
     ]

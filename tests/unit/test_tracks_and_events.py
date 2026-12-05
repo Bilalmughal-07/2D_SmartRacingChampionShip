@@ -57,4 +57,4 @@ def test_transferred_player_route_restarts_at_shared_start_finish_for_second_lap
         assert player.current_vertex == track.finish_id
         assert player_result.finish_time is not None
         assert not player_result.dnf
-        assert player_result.completed_checkpoints == engine.config.laps * len(track.checkpoint_ids) + len(track.checkpoint_ids)
+        assert player_result.completed_checkpoints == engine.config.laps * len(track.checkpoint_ids)

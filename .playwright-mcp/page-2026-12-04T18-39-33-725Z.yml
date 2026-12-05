@@ -1,0 +1,97 @@
+- main [ref=e2]:
+  - generic [ref=e3]:
+    - img "Live race on Circuit 1 - Emerald Loop" [ref=e4]:
+      - generic [ref=e5]:
+        - generic [ref=e1709]:
+          - generic "Obstacle on road E6" [ref=e1710]
+          - generic "Obstacle on road E9" [ref=e1720]
+          - generic "Obstacle on road E16" [ref=e1730]
+        - generic [ref=e1740]: START / FINISH
+        - generic [ref=e1747]:
+          - generic [ref=e1748]: "1"
+          - generic [ref=e1754]: "2"
+          - generic [ref=e1760]: "3"
+          - generic [ref=e1766]: "4"
+          - generic [ref=e1772]: "5"
+          - generic [ref=e1778]: "6"
+          - generic [ref=e1784]: "7"
+          - generic [ref=e1790]: "8"
+          - generic [ref=e1796]: "9"
+          - generic [ref=e1802]: "10"
+          - generic [ref=e1808]: FUEL
+          - generic [ref=e1816]: FUEL
+          - generic [ref=e1832]: NO EXIT
+        - generic [ref=e1835]:
+          - generic [ref=e1836]: P
+          - generic [ref=e1855]: "2"
+          - generic [ref=e1873]: "3"
+          - generic [ref=e1891]: "4"
+    - generic "Standings" [ref=e1909]:
+      - generic [ref=e1910]: CIRCUIT 1 - EMERALD LOOP
+      - generic [ref=e1911]:
+        - generic [ref=e1912]:
+          - generic [ref=e1913]: "1"
+          - generic [ref=e1915]: Player
+          - generic [ref=e1916]: L1 · CP0
+        - generic [ref=e1917]:
+          - generic [ref=e1918]: "2"
+          - generic [ref=e1920]: Navigator
+          - generic [ref=e1921]: L1 · CP0
+        - generic [ref=e1922]:
+          - generic [ref=e1923]: "3"
+          - generic [ref=e1925]: Shortcut
+          - generic [ref=e1926]: L1 · CP0
+        - generic [ref=e1927]:
+          - generic [ref=e1928]: "4"
+          - generic [ref=e1930]: Distance
+          - generic [ref=e1931]: L1 · CP0
+    - generic [ref=e1932]:
+      - generic [ref=e1933]:
+        - generic [ref=e1934]: LAP
+        - generic [ref=e1935]: "1"
+        - generic [ref=e1936]: /2
+      - generic [ref=e1937]: 00:00.0
+      - generic [ref=e1938]:
+        - generic [ref=e1939]: POS
+        - generic [ref=e1940]: "1"
+        - generic [ref=e1941]: /4
+    - generic [ref=e1942]:
+      - 'button "Camera: Follow" [ref=e1943] [cursor=pointer]'
+      - button "Sim ×1" [ref=e1944] [cursor=pointer]
+      - button "Pause" [ref=e1945] [cursor=pointer]
+      - 'button "Sound: On" [ref=e1946] [cursor=pointer]'
+      - 'button "Music: Aitebar - Vital Signs" [ref=e1947] [cursor=pointer]'
+      - link "Exit" [ref=e1948] [cursor=pointer]:
+        - /url: "#/explorer"
+    - generic "Car telemetry" [ref=e1949]:
+      - generic [ref=e1971]:
+        - generic [ref=e1972]: "0"
+        - generic [ref=e1973]: KM/H
+      - generic [ref=e1974]:
+        - generic [ref=e1975]:
+          - generic [ref=e1976]: FUEL
+          - generic [ref=e1977]: "100"
+        - generic "25 % refuel threshold" [ref=e1980]
+        - generic [ref=e1981]:
+          - generic [ref=e1982]: CHECKPOINTS
+          - generic [ref=e1983]: 0/10
+        - generic [ref=e1995]:
+          - button "N NITRO 3" [ref=e1996] [cursor=pointer]:
+            - generic [ref=e1997]: "N"
+            - text: NITRO
+            - generic [ref=e1998]: "3"
+          - button "S SPRINT" [ref=e1999] [cursor=pointer]:
+            - generic [ref=e2000]: S
+            - text: SPRINT
+          - button "R PIT" [ref=e2001] [cursor=pointer]:
+            - generic [ref=e2002]: R
+            - text: PIT
+        - generic [ref=e2003]:
+          - generic [ref=e2004]: BEST LAP
+          - generic [ref=e2005]: "-"
+    - img "Minimap" [ref=e2007]
+    - generic [ref=e2045]:
+      - generic [ref=e2046]: BALANCED · Dijkstra
+      - heading "Circuit 1 - Emerald Loop" [level=2] [ref=e2047]
+      - button "Start engines" [ref=e2054] [cursor=pointer]
+      - generic [ref=e2055]: N nitro · S sprint · R pit stop at a station · C camera · P pause · M sound · T music

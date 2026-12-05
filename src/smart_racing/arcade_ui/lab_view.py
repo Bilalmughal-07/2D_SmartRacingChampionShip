@@ -309,12 +309,10 @@ class AlgorithmLabView(ArcadeView):
             if name == "Dijkstra":
                 result = dijkstra(graph, self.source_id, self.target_id, edge_cost=planner.cost_model.cost, trace=trace)
             else:
-                def heuristic(a, b):
-                    va, vb = graph.vertices[a], graph.vertices[b]
-                    straight = math.hypot(va.x - vb.x, va.y - vb.y)
-                    ratio = min((planner.cost_model.cost(e) / max(e.distance, 1e-9) for e in graph.edges.values()), default=0.0)
-                    return straight * ratio
-                result = astar(graph, self.source_id, self.target_id, edge_cost=planner.cost_model.cost, heuristic=heuristic, trace=trace)
+                from smart_racing.services.route_planner import admissible_heuristic
+
+                result = astar(graph, self.source_id, self.target_id, edge_cost=planner.cost_model.cost,
+                               heuristic=admissible_heuristic(graph, planner.cost_model.cost), trace=trace)
         steps = self._trace_steps(trace, self._graph_explanation(name))
         if result.path:
             steps.append({"operation": "complete", "state": {"path": result.path, "cost": result.cost}, "counters": result.counters.__dict__.copy(), "explanation": f"Final route contains {len(result.path) - 1} road legs."})

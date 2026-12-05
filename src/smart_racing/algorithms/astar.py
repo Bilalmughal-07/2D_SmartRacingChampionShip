@@ -44,11 +44,7 @@ def astar(
                 if weight < 0:
                     raise ValueError("A* requires non-negative edge costs")
                 candidate = current_g + weight
-                previous = parent.get(neighbor)
-                previous_id = previous[0] if isinstance(previous, tuple) else 10**9
-                if candidate < g_score[neighbor] or (
-                    candidate == g_score[neighbor] and node < previous_id
-                ):
+                if candidate < g_score[neighbor]:
                     g_score[neighbor] = candidate
                     parent[neighbor] = (node, edge.id)
                     heap.push(

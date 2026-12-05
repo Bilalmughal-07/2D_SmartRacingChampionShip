@@ -12,6 +12,7 @@ dist/
 *.egg-info/
 data/arcade_settings.json
 data/arcade_session.json
+data/web_championship.json
 data/arcade_lab_export.json
 experiments/raw/
 submission/staging/

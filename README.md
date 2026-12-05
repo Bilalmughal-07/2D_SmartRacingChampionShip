@@ -74,8 +74,7 @@ Build a Windows executable after installing development requirements:
 .\build_executable.ps1
 ```
 
-The executable is created under `dist\SmartRacingChampionship\`.
-The Arcade Phase 1 executable is created under `dist\SmartRacingChampionshipArcade\`.
+The executables are created under `dist/SmartRacingChampionship/` and `dist/SmartRacingChampionshipArcade/`. PyInstaller builds for the operating system on which it runs; a Linux build is not a Windows `.exe`.
 
 Controls: `1` Main Menu, `2` Track Explorer, `3` Racing Screen, `4` Algorithm Lab, `5` Dashboard, `Enter` starts a quick race, and `Esc` returns to the menu.
 
@@ -114,3 +113,22 @@ Run `build_submission.ps1` after replacing the registration-number and section p
 - `tests`: unit and integration tests.
 - `experiments`: headless measurement scripts, raw CSV/JSON, and charts.
 - `docs`: architecture, rules, algorithm notes, test plan, experiments, and demo script.
+
+
+## Route choice and race completion
+
+In the web Explorer, inspect Route A/B and click **Select Route A** or **Select Route B**. There is no automatic selection. **Start Race** is enabled only for a selected feasible plan; the server checks the exact path and fuel over all laps again. Changing the planning inputs clears the selection. Free Exploration launches one lap between the chosen endpoints.
+
+Races finish when the field is classified or the simulation time limit expires. A racer that makes no checkpoint progress for 60 simulated seconds is DNF. **End Race** provides an explicit terminal result. Use the dashboard's **Start Championship / Plan next round** to play an official season; quick races do not award championship points.
+
+## Release and browser audits
+
+`python tools/package_release.py` runs checks, builds both local-platform executables, includes all entry scripts, web assets, report builder, tests and experiment results, then verifies ZIP hashes and launches the extracted executables. The default filename is `DRAFT_Section.zip` until actual group details are supplied. On Windows, the PowerShell wrappers accept `-Python` for the interpreter path and stop on any failed command.
+
+Browser regression (optional development dependency: Playwright):
+
+```text
+python tools/web_smoke.py
+```
+
+Pass `--browser-executable /path/to/chrome` to reuse installed Chromium. The regression isolates save data and checks explicit A/B selection, infeasible starts, exact route transfer, completion, replay, free endpoints and End Race.

@@ -17,6 +17,7 @@ import gc
 import itertools
 import json
 import math
+import os
 import platform
 import random
 import statistics
@@ -51,13 +52,15 @@ CHARTS = ROOT / "experiments" / "charts"
 SEED = 20261204
 WARMUP, REPEAT = 2, 5
 SUMMARY: dict = {}
+RAW_SAMPLES: list[dict] = []
 
 PALETTE = ["#1f6feb", "#d97706", "#059669", "#dc2626", "#7c3aed"]
 
 
-def timed(fn):
+def timed(fn, **context):
     """2 warm-ups, then 5 timed runs with the cyclic garbage collector off
     (as `timeit` does), so collector pauses do not distort the growth curve."""
+    call_id = len(RAW_SAMPLES) // REPEAT + 1
     for _ in range(WARMUP):
         fn()
     samples, value = [], None
@@ -65,10 +68,12 @@ def timed(fn):
     gc.collect()
     gc.disable()
     try:
-        for _ in range(REPEAT):
+        for run in range(1, REPEAT + 1):
             start = perf_counter()
             value = fn()
             samples.append((perf_counter() - start) * 1000)
+            RAW_SAMPLES.append({"call_id": call_id, "run": run, "seed": SEED,
+                                **context, "elapsed_ms": samples[-1]})
     finally:
         if was_enabled:
             gc.enable()
@@ -135,7 +140,7 @@ def experiment_1(rng):
             # Full traversals (no early exit at a target) so the work is
             # governed by V+E. DFS also runs its component and dead-end passes.
             for name, fn in (("BFS", lambda: bfs(graph, 0, None)), ("DFS", lambda: dfs(graph, 0, None))):
-                result, mean, median, sd = timed(fn)
+                result, mean, median, sd = timed(fn, experiment=1, algorithm=name, n=n, density=density)
                 rows.append({
                     "algorithm": name, "density": density, "vertices": n, "edges": e, "v_plus_e": n + e,
                     "mean_ms": round(mean, 4), "median_ms": round(median, 4), "stdev_ms": round(sd, 4),
@@ -161,7 +166,9 @@ def experiment_1(rng):
     SUMMARY["experiment_1"] = {
         "all_checks_pass": all(all(v for k, v in c.items() if k.endswith(("_ok", "_found"))) for c in checks),
         "us_per_v_plus_e_range": [min(ratios), max(ratios)],
-        "finding": "Operation counts are exactly linear (a full traversal visits every vertex of the start component and examines each incident road), and runtime per (V+E) element stays within a narrow band while V+E grows about 64x, for sparse and dense graphs alike, matching O(V+E). The mild upward drift at the largest sizes comes from memory/cache effects, not extra work; DFS costs a constant factor more because it also runs its component and dead-end passes.",
+        "finding": (f"Measured runtime per (V+E) ranges from {min(ratios):.4f} to {max(ratios):.4f} microseconds across the retained sizes. "
+                    "The start-component traversal visits each reachable vertex once and scans its incident roads; DFS additionally computes components and dead ends. "
+                    "These counters support linear traversal work. Runtime variation also includes Python overhead, output ordering, cache effects and host scheduling; timings alone do not prove an asymptotic bound."),
     }
     return rows
 
@@ -209,7 +216,7 @@ def experiment_2(rng):
                     ("A* (h = 0)", lambda: astar(graph, s, t, edge_cost=cost, heuristic=lambda a, b: 0.0)))
         costs = {}
         for label, fn in variants:
-            result, mean, median, sd = timed(fn)
+            result, mean, median, sd = timed(fn, experiment=2, algorithm=label, dataset=name)
             costs[label] = result.cost
             rows.append({
                 "graph": name, "algorithm": label, "vertices": len(graph.vertices), "edges": len(graph.edges),
@@ -264,8 +271,8 @@ def experiment_3(rng):
     rows = []
     for label, (spec, budget) in named.items():
         items = [{"id": i + 1, "cost": c, "benefit": b} for i, (c, b) in enumerate(spec)]
-        dp, mean_dp, _, _ = timed(lambda: knapsack_01(items, budget))
-        gr, mean_gr, _, _ = timed(lambda: greedy_knapsack(items, budget))
+        dp, mean_dp, _, _ = timed(lambda: knapsack_01(items, budget), experiment=3, algorithm="DP", dataset=label, n=len(items), budget=budget)
+        gr, mean_gr, _, _ = timed(lambda: greedy_knapsack(items, budget), experiment=3, algorithm="Greedy", dataset=label, n=len(items), budget=budget)
         rows.append({"case": label, "items": len(items), "budget": budget, "dp_benefit": dp.value, "greedy_benefit": gr.value,
                      "exhaustive_benefit": exhaustive(items, budget), "dp_selected": "+".join(str(i["id"]) for i in dp.selected),
                      "greedy_selected": "+".join(str(i["id"]) for i in gr.selected), "dp_states": dp.states,
@@ -273,8 +280,8 @@ def experiment_3(rng):
     for n in (8, 12, 16, 40, 80, 160):
         for budget in (25, 100, 400):
             items = [{"id": i + 1, "cost": rng.randint(1, 30), "benefit": rng.randint(1, 60)} for i in range(n)]
-            dp, mean_dp, median_dp, sd_dp = timed(lambda: knapsack_01(items, budget))
-            gr, mean_gr, _, _ = timed(lambda: greedy_knapsack(items, budget))
+            dp, mean_dp, median_dp, sd_dp = timed(lambda: knapsack_01(items, budget), experiment=3, algorithm="DP", n=n, budget=budget)
+            gr, mean_gr, _, _ = timed(lambda: greedy_knapsack(items, budget), experiment=3, algorithm="Greedy", n=n, budget=budget)
             rows.append({"case": "random", "items": n, "budget": budget, "dp_benefit": dp.value, "greedy_benefit": gr.value,
                          "exhaustive_benefit": exhaustive(items, budget) if n <= 16 else "",
                          "dp_selected": len(dp.selected), "greedy_selected": len(gr.selected), "dp_states": dp.states,
@@ -289,7 +296,7 @@ def experiment_3(rng):
         "greedy_strictly_worse_named_cases": [r["case"] for r in rows[:3] if r["greedy_benefit"] < r["dp_benefit"]],
         "greedy_worse_random_cases": sum(1 for r in rows[3:] if r["greedy_benefit"] < r["dp_benefit"]),
         "us_per_dp_state": [round(r["dp_mean_ms"] * 1000 / r["dp_states"], 3) for r in rows if r["case"] == "random"],
-        "finding": "DP matched exhaustive search on every small instance; greedy was strictly worse on the specification example and both team-created cases. DP time is proportional to the table size m x (B+1) (a roughly constant cost per state), i.e. pseudo-polynomial O(mB); greedy stays near-constant.",
+        "finding": "DP matched exhaustive search on every small instance; greedy was strictly worse on the specification example and both team-created cases. DP evaluates m x (B+1) table states, giving pseudo-polynomial O(mB) work. Greedy avoids the budget dimension and sorts by ratio in O(m log m); small absolute timings should not be mistaken for constant complexity.",
     }
     return rows
 
@@ -305,13 +312,13 @@ def experiment_4(rng):
                 s.schedule(e)
             return s
 
-        _, insert_mean, insert_median, insert_sd = timed(build)
+        _, insert_mean, insert_median, insert_sd = timed(build, experiment=4, algorithm="insert", n=count)
 
         def drain():
             s = build()
             return s.pop_due(float("inf")), s
 
-        (popped, sched), total_mean, _, _ = timed(drain)
+        (popped, sched), total_mean, _, _ = timed(drain, experiment=4, algorithm="build_and_extract", n=count)
         rows.append({"events": count, "insert_mean_ms": round(insert_mean, 4), "insert_median_ms": round(insert_median, 4),
                      "insert_stdev_ms": round(insert_sd, 4), "extract_mean_ms": round(max(0.0, total_mean - insert_mean), 4),
                      "heap_operations": sched.heap_operations, "comparisons": sched.comparisons,
@@ -364,7 +371,7 @@ def experiment_5(rng):
                 counter = [0]
                 result = sorter(values, key=key, counter=counter)  # untimed correctness + comparisons
                 agree &= result == expected
-                _, mean, median, sd = timed(lambda: sorter(values, key=key))
+                _, mean, median, sd = timed(lambda: sorter(values, key=key), experiment=5, algorithm=name, n=n, input=kind)
                 rows.append({"algorithm": name, "input": kind, "n": n, "mean_ms": round(mean, 4), "median_ms": round(median, 4),
                              "stdev_ms": round(sd, 4), "comparisons": counter[0], "comparisons_per_nlogn": round(counter[0] / (n * math.log2(n)), 3)})
         values = records(n, "random")
@@ -372,8 +379,8 @@ def experiment_5(rng):
         for k in sorted({1, 10, n // 2, n - 1}):
             got = top_k(values, k, key=key)
             agree &= got == expected[:k]
-            _, mean_k, _, _ = timed(lambda: top_k(values, k, key=key))
-            _, mean_full, _, _ = timed(lambda: merge_sort(values, key=key)[:k])
+            _, mean_k, _, _ = timed(lambda: top_k(values, k, key=key), experiment=5, algorithm="top_k", n=n, k=k)
+            _, mean_full, _, _ = timed(lambda: merge_sort(values, key=key)[:k], experiment=5, algorithm="full_sort_prefix", n=n, k=k)
             topk_rows.append({"n": n, "k": k, "topk_heap_ms": round(mean_k, 4), "full_sort_ms": round(mean_full, 4),
                               "speedup": round(mean_full / mean_k, 2) if mean_k else ""})
     tie = [{"id": i, "points": 50, "wins": 1, "sum_pos": 6, "lap": 30.0} for i in (4, 2, 3, 1)]
@@ -402,6 +409,8 @@ def experiment_5(rng):
 
 
 def main():
+    RAW_SAMPLES.clear()
+    SUMMARY.clear()
     DATA.mkdir(parents=True, exist_ok=True)
     CHARTS.mkdir(parents=True, exist_ok=True)
     rng = random.Random(SEED)
@@ -409,9 +418,15 @@ def main():
         fn(rng)
         print(f"{fn.__name__} done")
     (DATA / "summary.json").write_text(json.dumps(SUMMARY, indent=2), encoding="utf-8")
+    write_csv("timing_samples.csv", RAW_SAMPLES)
+    processor = platform.processor()
+    if not processor and Path("/proc/cpuinfo").exists():
+        processor = next((line.split(":", 1)[1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines()
+                          if line.startswith("model name")), platform.machine())
     (DATA / "experiment_metadata.json").write_text(json.dumps({
         "seed": SEED, "warmup": WARMUP, "repetitions": REPEAT, "python": sys.version, "platform": platform.platform(),
-        "processor": platform.processor(), "timing": "perf_counter with the cyclic GC disabled during timed runs; includes the algorithm's own working structures, excludes input generation, rendering and file I/O",
+        "processor": processor, "machine": platform.machine(), "logical_cpus": os.cpu_count(),
+        "timing": "perf_counter with the cyclic GC disabled during timed runs; includes the algorithm's own working structures, excludes input generation, rendering and file I/O",
     }, indent=2), encoding="utf-8")
     print("Raw data: experiments/data · charts: experiments/charts")
     print(json.dumps({k: {kk: vv for kk, vv in v.items() if kk != "finding"} for k, v in SUMMARY.items()}, indent=1))

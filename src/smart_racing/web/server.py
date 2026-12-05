@@ -18,12 +18,12 @@ import mimetypes
 import traceback
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from smart_racing.paths import data_root, resource_root
 from smart_racing.web.api import APIError, GameAPI
 
-WEB_ROOT = Path(__file__).resolve().parents[3] / "web"
+WEB_ROOT = resource_root() / "web"
 
 
 def _qs(query: str) -> dict[str, str]:
@@ -100,11 +100,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(api.generate(int(q.get("seed", "1"))))
             if method == "GET" and route == "routes":
                 return self._json(api.routes(q.get("track"), q.get("preset"), q.get("algorithm"), _blocked(q.get("blocked"))))
+            if method == "GET" and route == "free-route":
+                return self._json(api.free_route(q.get("track"), q.get("source"), q.get("destination"),
+                                                  q.get("preset"), q.get("algorithm"), _blocked(q.get("blocked"))))
             if route == "race":
                 if method == "POST" and len(parts) == 2:
                     body = self._body()
                     return self._json(api.start_race(body.get("track"), body.get("preset"), body.get("algorithm"),
-                                                     body.get("blocked") or [], body.get("events", True)))
+                                                     body.get("blocked") or [], body.get("events", True),
+                                                     player_path=body.get("player_path"), source=body.get("source"),
+                                                     destination=body.get("destination"),
+                                                     checkpoint_aware=body.get("checkpoint_aware", True),
+                                                     laps=body.get("laps"), race_mode=body.get("race_mode", "quick")))
                 if method == "GET" and len(parts) == 3:
                     return self._json(api.race_state(parts[2], float(q.get("advance", "0"))))
                 if method == "POST" and len(parts) == 4 and parts[3] == "control":
@@ -112,6 +119,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(api.race_control(parts[2], body.get("action", ""), body.get("value")))
             if method == "GET" and route == "lab":
                 return self._json(api.lab_trace(q.get("algorithm"), q.get("track"), q.get("source"), q.get("target"), q.get("preset")))
+            if method == "POST" and route == "championship":
+                body = self._body()
+                if body.get("action", "start") not in {"start", "reset"}:
+                    raise APIError("championship action must be start or reset")
+                return self._json(api.start_championship(reset=body.get("action") == "reset"))
             if method == "GET" and route == "championship":
                 return self._json(api.championship(q.get("sort", "merge"), int(q.get("k", "3")), q.get("refresh") == "1"))
             return self._error("unknown endpoint", HTTPStatus.NOT_FOUND)
@@ -129,5 +141,5 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def make_server(host: str = "127.0.0.1", port: int = 8000, api: GameAPI | None = None) -> ThreadingHTTPServer:
-    handler = type("BoundHandler", (Handler,), {"api": api or GameAPI()})
+    handler = type("BoundHandler", (Handler,), {"api": api if api is not None else GameAPI(state_path=data_root() / "web_championship.json")})
     return ThreadingHTTPServer((host, port), handler)

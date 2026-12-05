@@ -33,6 +33,11 @@ class TrackValidator:
             errors.append("duplicate checkpoint IDs")
         if any(cp not in vertex_ids for cp in track.checkpoint_ids):
             errors.append("checkpoint references missing vertex")
+        by_id = {vertex.id: vertex for vertex in track.vertices}
+        for order, cp in enumerate(track.checkpoint_ids, 1):
+            vertex = by_id.get(cp)
+            if vertex is not None and (vertex.type != VertexType.CHECKPOINT or vertex.checkpoint_order != order):
+                errors.append(f"checkpoint {cp} has incorrect type or order (expected {order})")
         if sum(e.is_shortcut for e in track.edges) < 2:
             errors.append("fewer than 2 shortcuts")
         for edge in track.edges:
@@ -42,6 +47,10 @@ class TrackValidator:
                 errors.append(f"edge {edge.id} has negative value")
             if edge.difficulty not in range(1, 6):
                 errors.append(f"edge {edge.id} has invalid difficulty")
+        # A malformed graph must produce diagnostics, not crash construction
+        # or route planning after structural errors have already been found.
+        if errors:
+            return ValidationReport(False, errors, warnings)
         graph = track.graph()
         for cp in track.checkpoint_ids:
             if not self._reachable(graph, track.start_id, cp):
@@ -49,12 +58,14 @@ class TrackValidator:
         has_cycle = False
         visited, stack = set(), set()
 
-        def cycle(v):
+        def cycle(v, parent_edge=None):
             nonlocal has_cycle
             visited.add(v)
             stack.add(v)
-            for nxt, _ in graph.neighbors(v):
-                if nxt not in visited and cycle(nxt):
+            for nxt, edge in graph.neighbors(v):
+                if not edge.directed and edge.id == parent_edge:
+                    continue
+                if nxt not in visited and cycle(nxt, edge.id):
                     return True
                 if nxt in stack:
                     return True
@@ -70,6 +81,31 @@ class TrackValidator:
         dead_ends = [v.id for v in track.vertices if v.type == VertexType.DEAD_END]
         if not dead_ends:
             errors.append("no designated dead end")
+        from smart_racing.algorithms.dfs import find_dead_ends
+
+        actual_dead_ends = find_dead_ends(
+            graph, {track.start_id, track.finish_id, *track.checkpoint_ids}, track.finish_id
+        )
+        if not actual_dead_ends:
+            errors.append("no topological dead end")
+        if any(vertex not in actual_dead_ends for vertex in dead_ends):
+            errors.append("designated dead end is not a topological dead end")
+        # Two distinct simple start-to-finish routes: removing any edge of
+        # the first route must leave another route for at least one removal.
+        from smart_racing.algorithms.bfs import bfs
+
+        first_path = bfs(graph, track.start_id, track.finish_id).path
+        alternative = False
+        for source, target in zip(first_path, first_path[1:]):
+            edge = graph.edge_between(source, target)
+            saved = edge.status
+            graph.set_edge_status(edge.id, EdgeStatus.BLOCKED)
+            alternative = self._reachable(graph, track.start_id, track.finish_id)
+            graph.set_edge_status(edge.id, saved)
+            if alternative:
+                break
+        if not alternative:
+            errors.append("fewer than two alternative start-to-finish paths")
         if len({e.from_id for e in track.edges} | {e.to_id for e in track.edges}) < len(
             track.vertices
         ):

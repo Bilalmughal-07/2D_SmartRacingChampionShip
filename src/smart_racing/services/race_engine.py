@@ -121,6 +121,10 @@ class RaceEngine:
         self._station_outages: dict[int, set[str]] = {}
         self._nitro_expiry_event: dict[int, int] = {}
         self.ignored_events: list[str] = []
+        self._graph_revision = 0
+        self._racer_route_revisions: dict[int, int] = {}
+        self._last_checkpoint_progress = {r.id: 0.0 for r in self.racers}
+        self._checkpoint_progress = {r.id: (0, 0) for r in self.racers}
         self.ai_routes: dict[int, list[int]] = {}
         for racer in self.racers:
             if not racer.is_human:
@@ -225,6 +229,7 @@ class RaceEngine:
                 self.race_destination,
                 algorithm=algorithm,
                 checkpoint_aware=False,
+                include_resources=False,
             )
         finally:
             self.planner.cost_model.set_preset(saved)
@@ -284,6 +289,7 @@ class RaceEngine:
             return
         label = f"t={self.state.elapsed:.1f}: {event.type.value} target={target}"
         self.state.event_log.append(label)
+        self._graph_revision += 1
         if event.type == EventType.ROAD_BLOCKAGE:
             # Each blockage is its own closure, so two overlapping blockages
             # (or a blockage plus a closed shortcut) on one edge are
@@ -357,12 +363,40 @@ class RaceEngine:
         return expiry.event_id
 
     def _consume_vertex_actions(self, racer: Racer):
+        if racer.edge_progress > 0:
+            return
         vertex = self.graph.vertices[racer.current_vertex]
+        planned_buy = 0.0
+        if vertex.type == VertexType.FUEL_STATION and vertex.active:
+            # Execute the same discrete purchase plan shown in the Explorer.
+            # Planning the remaining laps also reserves fuel across the timing
+            # line instead of assuming a fresh full tank on each lap.
+            remaining = self._remaining_resource_route(racer)
+            if remaining:
+                lap_plan = self._standard_plan(self.race_start_vertex, 0, self.strategy_preset)
+                continuation = [lap_plan["path"]] * max(0, self.config.laps - racer.lap - 1) if lap_plan else []
+                resources = self.planner.resource_plan(
+                    remaining, starting_fuel=racer.fuel, capacity=self.config.max_fuel,
+                    purchase_cap=self.config.fuel_purchase_cap,
+                    stop_time=self.config.fuel_station_stop_time,
+                    continuation_paths=continuation,
+                )
+                for stop in resources.get("required_refuelling_stops", []):
+                    if stop["leg_index"] == 0:
+                        planned_buy = stop["buy"]
+                        break
+                if not resources["fuel_feasible"]:
+                    # Changed events or manually used boosts may invalidate a
+                    # previous resource plan. Buy the legal cap, then recover
+                    # or DNF through the ordinary bounded stall policy.
+                    planned_buy = self.config.fuel_purchase_cap
         if (
             vertex.type == VertexType.FUEL_STATION
             and vertex.active
-            and (racer.manual_refuel or racer.fuel < self.config.max_fuel * 0.25)
+            and (planned_buy > 0 or racer.manual_refuel or racer.fuel < self.config.max_fuel * 0.25)
         ):
+            # The DP identifies required stops; purchasing the legal cap at
+            # those stops retains a reserve for later outages and boosts.
             purchase = min(self.config.fuel_purchase_cap, self.config.max_fuel - racer.fuel)
             if purchase > 0:
                 racer.fuel += purchase
@@ -416,6 +450,17 @@ class RaceEngine:
                 racer.current_path = []
                 racer.current_edge_index = 0
                 racer.planned_route_index = 0
+
+    def _remaining_resource_route(self, racer: Racer) -> list[int]:
+        route = self.player_route if racer.is_human else self.ai_routes.get(racer.id, [])
+        index = racer.planned_route_index
+        if route and index < len(route) and route[index] == racer.current_vertex:
+            return route[index:]
+        if racer.strategy_type == RacerStrategy.MIN_DISTANCE:
+            plan = self._shortest_distance_plan(racer.current_vertex, racer.next_checkpoint)
+        else:
+            plan = self._standard_plan(racer.current_vertex, racer.next_checkpoint, self.strategy_preset)
+        return plan["path"] if plan else []
 
     def _fuel_detour_plan(self, racer: Racer) -> dict | None:
         if racer.fuel >= self.config.max_fuel * 0.25:
@@ -646,6 +691,15 @@ class RaceEngine:
         if racer.edge_progress > 0 and len(racer.current_path) > racer.current_edge_index + 1:
             next_vertex = racer.current_path[racer.current_edge_index + 1]
         else:
+            if self._racer_route_revisions.get(racer.id, 0) != self._graph_revision:
+                self._racer_route_revisions[racer.id] = self._graph_revision
+                if racer.is_human and self.player_route:
+                    self._recalculate_player_route(racer, "road conditions changed")
+                elif racer.strategy_type == RacerStrategy.FIXED_ROUTE:
+                    refreshed = self._standard_plan(racer.current_vertex, racer.next_checkpoint, "balanced")
+                    if refreshed:
+                        self.ai_routes[racer.id] = refreshed["path"]
+                        racer.planned_route_index = 0
             plan = self._choose_plan(racer)
             if not plan or len(plan["path"]) < 2:
                 # Recovery rule (identical for every racer): wait in place for
@@ -665,7 +719,7 @@ class RaceEngine:
             racer.decision_log.append("planned_route_blocked")
             return
         edge = self.graph.edge_between(racer.current_vertex, next_vertex)
-        if edge is None or not edge.traversable():
+        if edge is None or (not edge.traversable() and racer.edge_progress == 0):
             racer.current_path = []
             racer.decision_log.append("reroute_blocked")
             return
@@ -696,36 +750,26 @@ class RaceEngine:
                 racer.manual_nitro = False
                 racer.nitro_remaining = self.config.nitro_duration
                 racer.decision_log.append("nitro_activate")
-        speed_multiplier = self.config.nitro_speed_multiplier if racer.active_nitro else 1.0
-        if racer.sprint_active:
-            racer.sprint_remaining = max(0.0, racer.sprint_remaining - dt)
-            if racer.sprint_remaining <= 0:
-                racer.sprint_active = False
-                racer.sprint_cooldown = self.config.sprint_cooldown
-        else:
-            racer.sprint_cooldown = max(0.0, racer.sprint_cooldown - dt)
-        if racer.sprint_active:
-            speed_multiplier *= self.config.sprint_speed_multiplier
         if racer.strategy_type == RacerStrategy.HUMAN:
-            # Full throttle equals the AI's normal pace (1.0); the player gets
-            # no hidden speed advantage. Braking slows down to a 0.25 floor.
-            control_multiplier = max(0.25, 0.35 + (0.65 * racer.throttle) - (0.45 * racer.brake))
+            control_multiplier = max(0.25, 0.35 + 0.65 * racer.throttle - 0.45 * racer.brake)
         else:
             control_multiplier = self.ai_multiplier
+        progress, consumed = self._edge_motion(racer, edge, dt, control_multiplier)
+        normal_remaining_time = max(edge.effective_time(), 1e-9) * (1.0 - racer.edge_progress) / max(control_multiplier, 0.1)
+        _, remaining_fuel = self._edge_motion(racer, edge, normal_remaining_time, control_multiplier)
         if racer.active_nitro:
             racer.nitro_remaining = max(0.0, racer.nitro_remaining - dt)
-            if racer.nitro_remaining <= 0:
-                racer.active_nitro = False
-        nitro_active = racer.active_nitro
-        if nitro_active:
-            racer.nitro_remaining = max(0.0, racer.nitro_remaining)
-        travel_time = edge.effective_time() / max(speed_multiplier * control_multiplier, 0.1)
-        fuel_multiplier = self.config.nitro_fuel_multiplier if nitro_active else 1.0
+            racer.active_nitro = racer.nitro_remaining > 0
         if racer.sprint_active:
-            fuel_multiplier *= self.config.sprint_fuel_multiplier
-        fuel = edge.effective_fuel() * fuel_multiplier
+            previous_remaining = racer.sprint_remaining
+            racer.sprint_remaining = max(0.0, previous_remaining - dt)
+            racer.sprint_active = racer.sprint_remaining > 0
+            if not racer.sprint_active:
+                racer.sprint_cooldown = max(0.0, self.config.sprint_cooldown - (dt - previous_remaining))
+        else:
+            racer.sprint_cooldown = max(0.0, racer.sprint_cooldown - dt)
         # Only the untravelled part of the road still needs fuel.
-        if racer.fuel + 1e-9 < fuel * (1.0 - racer.edge_progress):
+        if racer.fuel + 1e-9 < remaining_fuel:
             self._stall(racer, dt, "wait_low_fuel")
             vertex = self.graph.vertices[racer.current_vertex]
             station_may_reopen = (
@@ -737,9 +781,8 @@ class RaceEngine:
                 self._mark_dnf(racer, "dnf_out_of_fuel")
             return
         racer.stalled = 0.0
-        progress = min(1.0, dt / max(travel_time, 1e-9))
-        racer.fuel -= fuel * progress
-        racer.fuel_used += fuel * progress
+        racer.fuel -= consumed
+        racer.fuel_used += consumed
         racer.total_time += dt
         racer.edge_progress += progress
         if racer.edge_progress >= 1.0 - 1e-9:
@@ -763,6 +806,26 @@ class RaceEngine:
                         racer.planned_route_index = position + 1
                         break
             self._consume_vertex_actions(racer)
+
+    def _edge_motion(self, racer: Racer, edge, dt: float, control: float) -> tuple[float, float]:
+        """Integrate boost boundaries without charging fuel beyond road arrival."""
+        nitro_end = racer.nitro_remaining if racer.active_nitro else 0.0
+        sprint_end = racer.sprint_remaining if racer.sprint_active else 0.0
+        boundaries = sorted({0.0, max(0.0, dt), min(dt, nitro_end), min(dt, sprint_end)})
+        remaining, progress, fuel = 1.0 - racer.edge_progress, 0.0, 0.0
+        for start, end in zip(boundaries, boundaries[1:]):
+            nitro, sprint = start < nitro_end, start < sprint_end
+            speed = control * (self.config.nitro_speed_multiplier if nitro else 1.0)
+            speed *= self.config.sprint_speed_multiplier if sprint else 1.0
+            portion = min(remaining, (end - start) * speed / max(edge.effective_time(), 1e-9))
+            multiplier = self.config.nitro_fuel_multiplier if nitro else 1.0
+            multiplier *= self.config.sprint_fuel_multiplier if sprint else 1.0
+            fuel += edge.effective_fuel() * portion * multiplier
+            progress += portion
+            remaining -= portion
+            if remaining <= 1e-12:
+                break
+        return progress, fuel
 
     # Recovery-rule constants (seconds of simulated time), same for all racers.
     STALL_NO_ROUTE = 10.0
@@ -859,7 +922,8 @@ class RaceEngine:
         if racer is None:
             return False
         vertex = self.graph.vertices[racer.current_vertex]
-        if vertex.type != VertexType.FUEL_STATION or not vertex.active or racer.waiting > 0:
+        if (vertex.type != VertexType.FUEL_STATION or not vertex.active or racer.waiting > 0
+                or racer.edge_progress > 0 or racer.finished or racer.dnf):
             return False
         racer.manual_refuel = True
         racer.decision_log.append("manual_refuel_requested")
@@ -881,6 +945,13 @@ class RaceEngine:
         racer.decision_log.append("sprint_activate")
         return True
 
+    def end_race(self, reason="dnf_race_ended") -> None:
+        """Finalize every unfinished racer exactly once, preserving finishers."""
+        for racer in self.racers:
+            if not racer.finished and not racer.dnf:
+                self._mark_dnf(racer, reason)
+        self.state.finished = True
+
     def tick(self, dt: float | None = None) -> RaceSnapshot:
         if self.state.finished:
             return self.snapshot()
@@ -890,9 +961,16 @@ class RaceEngine:
             self._apply_event(event)
         for racer in self.racers:
             self._advance_racer(racer, dt)
+            progress = (racer.lap, racer.next_checkpoint) if self.checkpoint_aware else (racer.lap, racer.current_vertex)
+            if progress != self._checkpoint_progress[racer.id]:
+                self._checkpoint_progress[racer.id] = progress
+                self._last_checkpoint_progress[racer.id] = self.state.elapsed
+            elif (not racer.finished and not racer.dnf and
+                  self.state.elapsed - self._last_checkpoint_progress[racer.id] >= self.STALL_LIMIT):
+                self._mark_dnf(racer, "dnf_no_checkpoint_progress")
         active = [r for r in self.racers if not r.finished and not r.dnf]
         if not active or self.state.elapsed >= self.config.race_time_limit:
-            self.state.finished = True
+            self.end_race("dnf_time_limit")
         return self.snapshot()
 
     def run(self, max_ticks: int = 50000) -> list[RaceResult]:
@@ -901,7 +979,7 @@ class RaceEngine:
             self.tick()
             ticks += 1
         if ticks >= max_ticks:
-            self.state.finished = True
+            self.end_race("dnf_tick_limit")
         return self.results()
 
     def results(self) -> list[RaceResult]:
@@ -923,7 +1001,7 @@ class RaceEngine:
                     dnf=racer.dnf,
                     fuel_used=round(racer.fuel_used, 3),
                     nitro_used=racer.nitro_uses,
-                    completed_checkpoints=(racer.lap * len(self.track.checkpoint_ids)) + racer.next_checkpoint,
+                    completed_checkpoints=(racer.lap * len(self.track.checkpoint_ids)) + (0 if racer.finished else racer.next_checkpoint),
                     event_count=len(self.state.event_log),
                     mode=str(self.route_config.get("race_mode") or ""),
                     round_index=self.route_config.get("round_index"),

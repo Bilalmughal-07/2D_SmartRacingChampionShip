@@ -39,11 +39,10 @@ def dijkstra(
                 if weight < 0:
                     raise ValueError("Dijkstra requires non-negative edge costs")
                 candidate = distance + weight
-                previous = parent.get(neighbor)
-                previous_id = previous[0] if isinstance(previous, tuple) else 10**9
-                if candidate < distances[neighbor] or (
-                    candidate == distances[neighbor] and node < previous_id
-                ):
+                # Keep the first equal-cost predecessor. Ordered neighbours
+                # and heap keys already make ties deterministic; reparenting
+                # on a zero-cost cycle can create a cyclic parent chain.
+                if candidate < distances[neighbor]:
                     distances[neighbor] = candidate
                     parent[neighbor] = (node, edge.id)
                     result.counters.relaxed_edges += 1

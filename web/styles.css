@@ -268,6 +268,45 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
 .route.dim .route-head { margin-bottom: 14px; }
 .route.dim .mono { font-size: 14px; color: var(--grey); }
 
+/* Mode toggle (Full Race Plan / Free Exploration) */
+.mode-toggle { display: flex; gap: 2px; margin-left: 8px; }
+.mode-btn {
+  padding: 7px 14px;
+  background: var(--carbon);
+  border: 1px solid var(--line);
+  font-family: var(--mono); font-size: 13px; color: var(--grey);
+  cursor: pointer; white-space: nowrap;
+}
+.mode-btn:hover { color: var(--white); }
+.mode-btn.active { background: rgba(0, 229, 255, 0.12); border-color: var(--cyan); color: var(--cyan); font-weight: 700; }
+
+/* Free exploration info bar */
+.free-bar {
+  display: flex; align-items: center; gap: 20px;
+  padding: 10px 40px;
+  background: rgba(0, 229, 255, 0.04);
+  border-bottom: 1px solid rgba(0, 229, 255, 0.12);
+  font-family: var(--mono); font-size: 13px;
+}
+.free-bar .label { color: var(--cyan); letter-spacing: 1px; font-weight: 700; }
+.free-info { color: var(--grey); }
+.free-endpoints { margin-left: auto; display: flex; align-items: center; }
+
+/* Route B preset picker */
+.route-b-picker { padding: 14px 26px; border-bottom: 1px solid var(--line); }
+.route-b-picker .label { margin-bottom: 10px; }
+.rb-buttons { display: flex; gap: 4px; flex-wrap: wrap; }
+.rb-btn {
+  padding: 6px 14px;
+  background: var(--carbon);
+  border: 1px solid var(--line);
+  font-family: var(--mono); font-size: 12px; color: var(--grey);
+  cursor: pointer;
+}
+.rb-btn:hover { color: var(--white); }
+.rb-btn.active { background: rgba(245, 197, 24, 0.12); border-color: var(--gold); color: var(--gold); font-weight: 700; }
+.rb-btn.current { border-style: dashed; }
+
 .actions { padding: 22px 26px; display: flex; gap: 12px; }
 .btn-gold {
   flex: 1; display: flex; align-items: center; justify-content: center;
@@ -660,7 +699,20 @@ pre.result { margin: 8px 0 0; font-family: var(--mono); font-size: 12px; color: 
 .points-sys.topk { margin-top: 8px; flex-wrap: wrap; }
 .points-sys .presets .preset { padding: 6px 12px; font-size: 13px; }
 .route-panel .route.grow { flex: none; }
-.route-panel .actions { position: sticky; bottom: 0; margin-top: auto; background: var(--void); border-top: 1px solid var(--line); z-index: 2; }
+.route.chosen { border-left: 4px solid var(--cyan); background: rgba(0,229,255,0.05); }
+.route-choice { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+.choose-route[aria-pressed="true"] { border-color: var(--cyan); color: var(--cyan); }
+.same-route-note { padding: 10px 24px; }
+#plan-status { font-size: 14px; margin-bottom: 12px; }
+#plan-status.free-note { color: var(--cyan); line-height: 1.5; }
+.season-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 18px 26px; }
+.route-panel .actions { position: sticky; bottom: 0; margin-top: auto; background: var(--void); border-top: 1px solid var(--line); z-index: 2; display: grid; grid-template-columns: 1fr 1fr; }
+.route-panel .actions #plan-status { grid-column: 1 / -1; margin: 0; }
+.route-panel .actions button { white-space: nowrap; padding: 14px 10px; }
+.explorer .topbar { flex-wrap: wrap; gap: 12px; }
+.explorer .tb-left { flex-shrink: 0; }
+.explorer .tb-right { flex-wrap: wrap; max-width: 100%; }
+.explorer .page-title { white-space: nowrap; }
 .lab-top .controls { flex-wrap: wrap; justify-content: flex-start; row-gap: 10px; min-width: 0; }
 .lab-top > div:first-child { flex: 1 1 100%; }
 

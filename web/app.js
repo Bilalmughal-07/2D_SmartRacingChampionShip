@@ -31,7 +31,8 @@
   const fmt = (v, d = 1) => (v == null ? '-' : Number(v).toFixed(d));
 
   /* ---------------------------------------------------------- API -------- */
-  const store = { tracks: null, trackId: null, preset: 'balanced', algorithm: 'dijkstra', blocked: [], raceId: null, nextSeed: 1 };
+  const store = { tracks: null, trackId: null, preset: 'balanced', algorithm: 'dijkstra', blocked: [], raceId: null, nextSeed: 1,
+    explorerMode: 'race', freeSource: null, freeDest: null, routeBPreset: null, selectedRoute: null, explorerPlan: null, raceMode: 'quick' };
 
   async function api(path, body) {
     const opts = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
@@ -178,9 +179,9 @@
      ========================================================= */
   function mainMenu() {
     const cards = [
-      { href: '#/explorer', title: 'Championship', desc: 'Plan a route, then race 3 circuits for the title.', accent: '#F5C518', bg: 'rgba(245,197,24,0.1)',
+      { href: '#/dashboard', title: 'Championship', desc: 'Plan a route, then race 3 circuits for the title.', accent: '#F5C518', bg: 'rgba(245,197,24,0.1)',
         icon: '<svg width="24" height="24" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2l2.5 5 5.5 1-4 4 1 5.5L10 14.5 4.5 17.5l1-5.5-4-4 5.5-1z" fill="#F5C518"/></svg>' },
-      { href: '#/race', title: 'Quick Race', desc: 'Jump into a live race on the game engine.', accent: '#00E5FF', bg: 'rgba(0,229,255,0.1)',
+      { href: '#/explorer', title: 'Quick Race', desc: 'Choose a feasible route, then race the field.', accent: '#00E5FF', bg: 'rgba(0,229,255,0.1)',
         icon: '<svg width="24" height="24" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 16l4-6 4 3 4-9" stroke="#00E5FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
       { href: '#/lab', title: 'Algorithm Lab', desc: 'Step through 12 algorithms. See every move.', accent: '#2DD4A0', bg: 'rgba(45,212,160,0.1)',
         icon: '<svg width="24" height="24" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="3" width="6" height="6" stroke="#2DD4A0" stroke-width="1.5"/><rect x="11" y="3" width="6" height="6" stroke="#2DD4A0" stroke-width="1.5"/><rect x="3" y="11" width="6" height="6" stroke="#2DD4A0" stroke-width="1.5"/><rect x="11" y="11" width="6" height="6" stroke="#2DD4A0" stroke-width="1.5"/></svg>' },
@@ -215,6 +216,11 @@
 </div>`;
   }
   async function mainMenuMount() {
+    app.querySelectorAll('.nav-card').forEach(card => card.addEventListener('click', () => {
+      if (card.getAttribute('href') === '#/explorer') {
+        store.raceMode = 'quick'; store.selectedRoute = null; store.raceId = null;
+      }
+    }));
     if (store.tracks) return;
     try { await tracks(); render(); } catch (e) { /* menu still works offline */ }
   }
@@ -237,11 +243,13 @@
       ? (r.optimizes_weighted_cost ? '<span class="tag cyan">OPTIMAL</span>' : `<span class="tag gold">${r.algorithm === 'BFS' ? 'FEWEST ROADS' : 'DFS PATH'}</span>`)
       : `<span class="tag grey">${esc(r.preset.toUpperCase())} PRESET</span>`;
     const res = r.resources;
-    return `<section class="route ${opts.primary ? 'grow' : 'dim'}">
+    const chosen = store.selectedRoute === opts.key;
+    const feasible = r.valid && r.path.length > 1 && res.fuel_feasible;
+    return `<section class="route ${opts.primary ? 'grow' : 'alternative'}${chosen ? ' chosen' : ''}" data-route-card="${opts.key}">
       <div class="route-head"><div class="tick" style="background:${opts.primary ? '#00E5FF;box-shadow:0 0 8px rgba(0,229,255,0.4)' : GREY};"></div>
         <span class="name">${opts.title}</span>${badge}</div>
       <div class="path-chain">${chain(track, r.path)}</div>
-      ${opts.primary ? `<div class="stat-grid">
+      ${(opts.primary || chosen) ? `<div class="stat-grid">
         <div class="stat-box"><div class="label">DISTANCE</div><div class="v">${fmt(r.distance, 0)}<small>units</small></div></div>
         <div class="stat-box"><div class="label">TIME</div><div class="v">${fmt(r.time)}<small>s</small></div></div>
         <div class="stat-box"><div class="label">FUEL COST</div><div class="v c-green">${fmt(r.fuel, 0)}</div></div>
@@ -249,28 +257,71 @@
       </div>
       <div class="wcost"><span class="label">WEIGHTED COST${r.optimizes_weighted_cost ? '' : ' (not optimised)'}</span><span class="v">${fmt(r.weighted_cost, 3)}</span></div>
       <div class="mini-rows">
-        <div><span class="label">FUEL PLAN · 1 LAP (DP)</span><span class="${res.fuel_feasible ? 'c-green' : 'c-red'}">${res.fuel_feasible ? 'feasible' : 'infeasible'} · ${res.stops.length} stop${res.stops.length === 1 ? '' : 's'}${res.stops.length ? ' at ' + res.stops.map(s => `${vLabel(track, s.vertex_id)} +${s.buy}`).join(', ') : ''}</span></div>
+        <div><span class="label">FUEL PLAN · ${store.explorerMode === 'free' ? 1 : track.laps} LAP${store.explorerMode === 'free' || track.laps === 1 ? '' : 'S'} (DP)</span><span class="${res.fuel_feasible ? 'c-green' : 'c-red'}">${res.fuel_feasible ? 'feasible' : 'infeasible'} · ${res.stops.length} stop${res.stops.length === 1 ? '' : 's'}${res.stops.length ? ' at ' + res.stops.map(s => `${vLabel(track, s.vertex_id)} +${s.buy}`).join(', ') : ''}</span></div>
         <div><span class="label">NITRO DP vs GREEDY</span><span>${res.nitro_dp ? `${res.nitro_dp.value} vs ${res.nitro_greedy.value}` : 'no pickups on route'}</span></div>
         <div><span class="label">SEARCH</span><span>${esc(r.algorithm)} · ${r.counters.expanded_vertices || r.counters.visited_vertices || 0} expanded · ${r.counters.relaxed_edges || 0} relaxed · ${r.counters.heap_operations || 0} heap ops · ${fmt(r.elapsed_ms, 2)} ms</span></div>
         <div><span class="label">OBSTACLES ON ROUTE</span><span class="${r.obstacles ? 'c-gold' : ''}">${r.obstacles}</span></div>
       </div>`
       : `<div class="mono alt-line">distance ${fmt(r.distance, 0)} · time ${fmt(r.time)} s · fuel ${fmt(r.fuel, 0)} · cost ${fmt(r.weighted_cost, 3)}</div>`}
+      ${store.explorerMode === 'free'
+        ? '<div class="route-choice"><span class="muted">Free exploration (graph analysis only)</span></div>'
+        : `<div class="route-choice">
+        <span class="${feasible ? 'c-green' : 'c-red'}">${feasible ? 'Fuel feasible' : 'Infeasible — cannot race'}</span>
+        <button class="btn-ghost choose-route" data-select-route="${opts.key}" aria-pressed="${chosen}" ${feasible ? '' : 'disabled'}>${chosen ? 'Selected for race' : 'Select ' + opts.title}</button>
+      </div>`}
     </section>`;
   }
 
   async function explorer() {
     await tracks();
     const track = currentTrack();
-    const q = new URLSearchParams({ track: track.id, preset: store.preset, algorithm: store.algorithm, blocked: store.blocked.join(',') });
-    const data = await api(`/api/routes?${q}`);
+    const isFree = store.explorerMode === 'free';
+    let data, sel;
+    if (isFree) {
+      const src = store.freeSource != null ? store.freeSource : track.start;
+      const dst = store.freeDest != null ? store.freeDest : track.finish;
+      const q = new URLSearchParams({ track: track.id, source: src, destination: dst, preset: store.preset, algorithm: store.algorithm, blocked: store.blocked.join(',') });
+      data = await api(`/api/free-route?${q}`);
+      sel = data.selected;
+    } else {
+      const q = new URLSearchParams({ track: track.id, preset: store.preset, algorithm: store.algorithm, blocked: store.blocked.join(',') });
+      data = await api(`/api/routes?${q}`);
+      sel = data.selected;
+    }
     const status = Object.fromEntries(store.blocked.map(id => [id, 'Blocked']));
-    const sel = data.selected;
     const genOpt = `<option value="__generate">+ Generate new circuit (MST + backtracking)…</option>`;
     const generation = store.generation && store.generation[track.id];
+
+    // Manual Route B: let user pick any preset to compare
+    const routeBPreset = store.routeBPreset;
+    const routeB = routeBPreset ? (data.presets || {})[routeBPreset] : (data.alternative || Object.values(data.presets || {}).find(r => r && sel && JSON.stringify(r.path) !== JSON.stringify(sel.path)));
+    const chosen = store.selectedRoute === 'A' ? sel : store.selectedRoute === 'B' ? routeB : null;
+    const canStart = !!(chosen && chosen.valid && chosen.path.length > 1 && chosen.resources.fuel_feasible);
+    store.explorerPlan = { A: sel, B: routeB, source: isFree ? (store.freeSource ?? track.start) : track.start, destination: isFree ? (store.freeDest ?? track.finish) : track.finish, checkpoint_aware: !isFree };
+    const routeBSame = routeB && sel && JSON.stringify(routeB.path) === JSON.stringify(sel.path);
+    const presetNames = { balanced: 'Balanced', speed: 'Speed', economy: 'Economy', safety: 'Safety' };
+
+    // In free mode, mark source/destination vertices
+    const srcV = isFree ? (store.freeSource != null ? store.freeSource : track.start) : null;
+    const dstV = isFree ? (store.freeDest != null ? store.freeDest : track.finish) : null;
+    let freeExtra = '';
+    if (isFree) {
+      const sv = track.vertices.find(v => v.id === srcV);
+      const dv = track.vertices.find(v => v.id === dstV);
+      if (sv) freeExtra += `<circle cx="${sv.x}" cy="${sv.y}" r="20" fill="none" stroke="#2DD4A0" stroke-width="3" stroke-dasharray="5 3" filter="url(#cyanglow)"/>
+        <text x="${sv.x}" y="${sv.y - 24}" text-anchor="middle" fill="#2DD4A0" font-family="${MONO}" font-size="11" font-weight="700">SRC</text>`;
+      if (dv) freeExtra += `<circle cx="${dv.x}" cy="${dv.y}" r="20" fill="none" stroke="#FF3D57" stroke-width="3" stroke-dasharray="5 3" filter="url(#goldglow)"/>
+        <text x="${dv.x}" y="${dv.y - 24}" text-anchor="middle" fill="#FF3D57" font-family="${MONO}" font-size="11" font-weight="700">DST</text>`;
+    }
     return `
 <div class="screen col explorer">
   <header class="topbar">
-    <div class="tb-left"><a class="back" href="#/">${ICON.back} Menu</a><div class="vsep"></div><span class="page-title">Track Explorer</span></div>
+    <div class="tb-left"><a class="back" href="#/">${ICON.back} Menu</a><div class="vsep"></div><span class="page-title">Track Explorer</span>
+      <div class="mode-toggle" role="radiogroup" aria-label="Explorer mode">
+        <button class="mode-btn${!isFree ? ' active' : ''}" data-mode="race">Full Race Plan</button>
+        <button class="mode-btn${isFree ? ' active' : ''}" data-mode="free">Free Exploration</button>
+      </div>
+    </div>
     <div class="tb-right">
       ${trackSelect('circuit', track.id, genOpt)}
       <label class="select-wrap"><span class="sr-only">Algorithm</span><select id="algorithm" class="select small">
@@ -281,10 +332,17 @@
       </div>
     </div>
   </header>
+  ${isFree ? `<div class="free-bar">
+    <span class="label">FREE EXPLORATION</span>
+    <span class="free-info">Click any vertex on the graph to set source (left-click) or destination (right-click)</span>
+    <span class="free-endpoints"><span class="c-green">SRC: ${srcV != null ? vLabel(track, srcV) : 'click a vertex'}</span>
+      <span style="margin:0 8px;">→</span>
+      <span class="c-red">DST: ${dstV != null ? vLabel(track, dstV) : 'right-click a vertex'}</span></span>
+  </div>` : ''}
   <div class="main-row">
     <div class="graph-area">
       <div class="atmos" style="width:400px;height:400px;background:radial-gradient(circle, rgba(0,229,255,0.05) 0%, transparent 70%);"></div>
-      ${graphSVG(track, { route: sel ? sel.edges : [], status, clickable: true, weights: true })}
+      ${graphSVG(track, { route: chosen ? chosen.edges : [], status, clickable: true, weights: true, extra: freeExtra })}
       <div class="legend">
         <div><span class="lg-diamond"></span>Start/Finish</div>
         <div><span class="lg-dot" style="border-color:#00E5FF;background:rgba(0,229,255,0.15);"></span>Checkpoint</div>
@@ -294,19 +352,32 @@
         <div><span class="lg-dash"></span>Shortcut</div>
       </div>
       <div class="graph-info"><span class="muted">G=(V,E)</span><span style="margin-left:10px;">|V|=${track.stats.vertices}</span><span style="margin-left:8px;">|E|=${track.stats.edges}</span>
-        <span class="hint-inline">Click a road to close or reopen it</span></div>
+        <span class="hint-inline">${isFree ? 'Click vertex = set source · Right-click = set destination · Click road to block' : 'Click a road to close or reopen it'}</span></div>
       ${generation ? `<div class="gen-card"><div class="label c-gold">GENERATED CIRCUIT</div>
         <div>${generation.candidate_roads} candidate roads → Kruskal MST ${generation.mst_edges.length} roads → +ring, shortcuts, pit lanes</div>
         <div>Attempts: ${generation.attempts.length} · services explored ${generation.service_placement.explored} states (${generation.service_placement.pruned} pruned)</div>
         <div class="c-red">Validator rejects a broken variant (${esc(generation.rejected_example.change)}): ${esc(generation.rejected_example.errors.join('; '))}</div></div>` : ''}
     </div>
     <aside class="route-panel" aria-label="Route details">
-      ${routeCard(track, sel, { primary: true, title: 'Route A' })}
-      ${data.alternative ? routeCard(track, data.alternative, { primary: false, title: 'Route B' }) : '<section class="route dim"><div class="route-head"><div class="tick" style="background:#939CB3;"></div><span class="name">Route B</span><span class="tag grey">SAME PATH</span></div><div class="mono alt-line">Every preset chooses Route A on this circuit.</div></section>'}
+      ${routeCard(track, sel, { primary: true, title: 'Route A', key: 'A' })}
+      <section class="route-b-picker">
+        <div class="label">ROUTE B${isFree ? '' : ' (compare preset)'}</div>
+        <div class="rb-buttons" role="radiogroup" aria-label="Route B preset">
+          <button class="rb-btn${!routeBPreset ? ' active' : ''}" data-rb="">Auto</button>
+          ${Object.entries(presetNames).map(([k, v]) => `<button class="rb-btn${routeBPreset === k ? ' active' : ''}${k === store.preset ? ' current' : ''}" data-rb="${k}">${v}</button>`).join('')}
+        </div>
+      </section>
+      ${routeB ? routeCard(track, routeB, { primary: false, title: 'Route B', key: 'B' }) : '<section class="route alternative"><div class="route-head"><span class="name">Route B</span><span class="tag grey">NO ALTERNATIVE</span></div><p class="muted">Choose a comparison preset above.</p></section>'}
+      ${routeBSame ? '<div class="muted same-route-note">Both presets produce the same path.</div>' : ''}
       ${store.blocked.length ? `<section class="route closures"><div class="label c-red">CLOSED ROADS</div><div class="chips">${store.blocked.map(id => `<button class="chip red" data-unblock="${id}">E${id} ✕</button>`).join('')}</div></section>` : ''}
       <div class="actions">
-        <button class="btn-gold" id="start" ${sel ? '' : 'disabled'}>Start Race</button>
-        <button class="btn-ghost" id="recalc">Recalculate</button>
+        ${isFree
+          ? `<div id="plan-status" class="free-note" role="status">Free exploration is for graph analysis only. Switch to Full Race Plan to start a race with all checkpoints.</div>
+             <button class="btn-gold" id="switch-to-race">Switch to Full Race Plan</button>
+             <button class="btn-ghost" id="recalc">Recalculate</button>`
+          : `<div id="plan-status" role="status">${canStart ? `Route ${store.selectedRoute} selected for race` : 'Select a fuel-feasible route to start.'}</div>
+             <button class="btn-gold" id="start" ${canStart ? '' : 'disabled'}>Start Race</button>
+             <button class="btn-ghost" id="recalc">Recalculate</button>`}
       </div>
     </aside>
   </div>
@@ -314,7 +385,21 @@
   }
 
   function explorerMount() {
-    const go = () => render();
+    const go = () => { store.selectedRoute = null; store.explorerPlan = null; render(); };
+    if (store.selectedRoute) {
+      const selected = app.querySelector(`[data-route-card="${store.selectedRoute}"]`);
+      if (selected) selected.scrollIntoView({ block: 'nearest' });
+    }
+    app.querySelectorAll('[data-select-route]').forEach(button => button.addEventListener('click', () => {
+      store.selectedRoute = button.dataset.selectRoute;
+      render();
+    }));
+    // Mode toggle
+    app.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => {
+      store.explorerMode = b.dataset.mode;
+      if (b.dataset.mode === 'race') { store.freeSource = null; store.freeDest = null; }
+      go();
+    }));
     app.querySelectorAll('.preset').forEach(b => b.addEventListener('click', () => { store.preset = b.dataset.preset; go(); }));
     app.querySelector('#algorithm').addEventListener('change', e => { store.algorithm = e.target.value; go(); });
     app.querySelector('#circuit').addEventListener('change', async e => {
@@ -331,9 +416,10 @@
       } else {
         store.trackId = e.target.value;
       }
-      store.blocked = [];
+      store.blocked = []; store.freeSource = null; store.freeDest = null;
       go();
     });
+    // Road blocking
     app.querySelectorAll('.hit').forEach(h => h.addEventListener('click', () => {
       const id = Number(h.dataset.edge);
       store.blocked = store.blocked.includes(id) ? store.blocked.filter(x => x !== id) : store.blocked.concat([id]);
@@ -342,14 +428,65 @@
     app.querySelectorAll('[data-unblock]').forEach(b => b.addEventListener('click', () => {
       store.blocked = store.blocked.filter(x => x !== Number(b.dataset.unblock)); go();
     }));
+    // Route B preset picker
+    app.querySelectorAll('.rb-btn').forEach(b => b.addEventListener('click', () => {
+      store.routeBPreset = b.dataset.rb || null;
+      go();
+    }));
+    // Free exploration: vertex clicks to set source / destination
+    if (store.explorerMode === 'free') {
+      const svg = app.querySelector('.graph-svg');
+      if (svg) {
+        const track = currentTrack();
+        const findVertex = (evt) => {
+          const pt = svg.createSVGPoint();
+          pt.x = evt.clientX; pt.y = evt.clientY;
+          const svgPt = pt.matrixTransform(svg.getScreenCTM().inverse());
+          let best = null, bestDist = Infinity;
+          for (const v of track.vertices) {
+            const d = Math.hypot(v.x - svgPt.x, v.y - svgPt.y);
+            if (d < bestDist && d < 30) { best = v.id; bestDist = d; }
+          }
+          return best;
+        };
+        svg.addEventListener('click', e => {
+          const vid = findVertex(e);
+          if (vid != null) { store.freeSource = vid; go(); }
+        });
+        svg.addEventListener('contextmenu', e => {
+          e.preventDefault();
+          const vid = findVertex(e);
+          if (vid != null) { store.freeDest = vid; go(); }
+        });
+      }
+    }
     app.querySelector('#recalc').addEventListener('click', go);
-    app.querySelector('#start').addEventListener('click', async () => {
-      try {
-        const st = await api('/api/race', { track: store.trackId, preset: store.preset, algorithm: store.algorithm, blocked: store.blocked });
-        store.raceId = st.race_id;
-        location.hash = '#/race';
-      } catch (err) { alert(err.message); }
-    });
+    const switchBtn = app.querySelector('#switch-to-race');
+    if (switchBtn) {
+      switchBtn.addEventListener('click', () => {
+        store.explorerMode = 'race';
+        store.freeSource = null;
+        store.freeDest = null;
+        go();
+      });
+    }
+    const startBtn = app.querySelector('#start');
+    if (startBtn) {
+      startBtn.addEventListener('click', async () => {
+        try {
+          const plan = store.explorerPlan;
+          const chosen = plan && plan[store.selectedRoute];
+          if (!chosen || !chosen.valid || !chosen.resources.fuel_feasible) throw new Error('Select a fuel-feasible route before racing.');
+          startBtn.disabled = true;
+          const st = await api('/api/race', { track: store.trackId, preset: chosen.preset, algorithm: store.algorithm,
+            blocked: store.blocked, player_path: chosen.path, source: plan.source, destination: plan.destination,
+            checkpoint_aware: plan.checkpoint_aware, laps: plan.checkpoint_aware ? currentTrack().laps : 1,
+            race_mode: store.raceMode });
+          store.raceId = st.race_id;
+          location.hash = '#/race';
+        } catch (err) { startBtn.disabled = false; alert(err.message); }
+      });
+    }
   }
 
   /* =========================================================
@@ -359,9 +496,14 @@
 
   async function racing() {
     await tracks();
+    if (store.explorerMode === 'free' && !store.raceId) {
+      store.explorerMode = 'race';
+      store.freeSource = null;
+      store.freeDest = null;
+      return `<div class="screen col center-msg"><div class="msg-card"><h2>Free exploration cannot start a race</h2><p>Free exploration is for graph analysis only. Switching to Full Race Plan where you can select a checkpoint route and start racing.</p><a class="btn-gold" href="#/explorer">Go to Full Race Plan</a></div></div>`;
+    }
     if (!store.raceId) {
-      const st = await api('/api/race', { track: store.trackId, preset: store.preset, algorithm: store.algorithm, blocked: store.blocked });
-      store.raceId = st.race_id;
+      return `<div class="screen col center-msg"><div class="msg-card"><h2>Plan your race</h2><p>Select a fuel-feasible route in Track Explorer before starting.</p><a class="btn-gold" href="#/explorer">Choose a route</a></div></div>`;
     }
     const st = await api(`/api/race/${store.raceId}?advance=0`);
     race.track = store.tracks.find(t => t.id === st.track);
@@ -383,6 +525,7 @@
     <button class="hud-btn" id="speedx" title="Simulation speed">Sim ×${race.speed}</button>
     <button class="hud-btn" id="pause" title="Pause (P)">Pause</button>
     <button class="hud-btn" id="mute" title="Sound (M)">Sound: On</button>
+    <button class="hud-btn" id="end-race">End Race</button>
     <a class="hud-btn" href="#/explorer" title="Back to planning">Exit</a>
   </div>
 
@@ -413,6 +556,7 @@
       <h2>${esc(st.track_name)}</h2>
       <div class="lights" id="lights">${'<span></span>'.repeat(5)}</div>
       <button class="btn-gold" id="go">Start engines</button>
+      <a class="btn-ghost" href="#/explorer">Back to planner</a>
       <div class="keys">N nitro · S sprint · R pit stop at a station · C camera · P pause · M sound</div>
     </div>
   </div>
@@ -506,7 +650,7 @@
       res.innerHTML = `<div class="results-card big"><div class="hud-label c-gold">RACE COMPLETE · ${esc(st.track_name)}</div>
         <div class="podium">${order.map(r => `<div class="pod p${r.position}"><div class="pod-car" style="background:${(window.RaceGame.TEAM[r.racer_id] || {}).body}"></div><div class="pod-name">${esc(r.racer)}</div><div class="pod-block"><span>${r.position}</span></div></div>`).join('')}</div>
         ${st.results.map(r => `<div class="res-row ${r.racer_id === 1 ? 'me' : ''}"><span class="n">${r.position}</span><span class="nm">${esc(r.racer)}</span><span class="mono">${r.dnf ? 'DNF' : fmtTime(r.time)}</span><span class="mono">${r.best_lap != null ? 'best ' + fmtTime(r.best_lap) : ''}</span><span class="mono c-gold">+${r.points}</span></div>`).join('')}
-        <div class="actions-row"><button class="btn-gold" id="again">Race again</button><a class="btn-ghost" href="#/explorer">Plan another route</a><a class="btn-ghost" href="#/dashboard">Championship</a></div></div>`;
+        <div class="actions-row"><button class="btn-gold" id="again">${st.mode === 'championship' ? 'Standings / Next round' : 'Race again'}</button><a class="btn-ghost" href="#/explorer">Plan another route</a><a class="btn-ghost" href="#/dashboard">Championship</a></div></div>`;
       app.querySelector('#again').addEventListener('click', newRace);
     }
   }
@@ -516,27 +660,33 @@
   }
   async function newRace() {
     store.raceId = null;
-    render();
+    store.selectedRoute = null;
+    location.hash = store.raceMode === 'championship' ? '#/dashboard' : '#/explorer';
   }
 
   function racingMount() {
     const root = app.querySelector('#race-game');
+    if (!root) return;
     race.audio = race.audio || new window.RaceGame.GameAudio();
     race.game = new window.RaceGame.RaceGame(root, race.track, race.audio);
-    race.prev = null; race.resultsShown = false; race.paused = false; race.started = false;
+    race.prev = null; race.resultsShown = false; race.paused = false; race.started = false; race.counting = false;
     race.game.update(race.initial);
     updateRace(race.initial);
     const $ = id => app.querySelector('#' + id);
     $('mute').textContent = `Sound: ${race.audio.muted ? 'Off' : 'On'}`;
 
-    let busy = false;
+    let busy = false, disposed = false, lastPoll = performance.now();
+    const countdownTimers = [];
     const tick = async () => {
       if (!race.started || race.paused || busy) return;
       busy = true;
       try {
-        const st = await api(`/api/race/${store.raceId}?advance=${(0.1 * race.speed).toFixed(2)}`);
-        updateRace(st);
-      } catch (e) { clearInterval(race.timer); }
+        const now = performance.now();
+        const advance = Math.min(2, (now - lastPoll) / 1000 * race.speed);
+        lastPoll = now;
+        const st = await api(`/api/race/${store.raceId}?advance=${advance.toFixed(3)}`);
+        if (!disposed) updateRace(st);
+      } catch (e) { if (!disposed) toast('Race update failed: ' + e.message + '. Retrying…', 'red'); }
       busy = false;
     };
 
@@ -546,22 +696,25 @@
       race.audio.init();
       $('go').disabled = true;
       const lights = [...app.querySelectorAll('#lights span')];
-      lights.forEach((l, i) => setTimeout(() => { l.classList.add('on'); race.audio.countdownBeep(false); }, 500 + i * 600));
-      setTimeout(() => {
+      lights.forEach((l, i) => countdownTimers.push(setTimeout(() => { if (!disposed) { l.classList.add('on'); race.audio.countdownBeep(false); } }, 500 + i * 600)));
+      countdownTimers.push(setTimeout(() => {
+        if (disposed) return;
         lights.forEach(l => l.classList.remove('on'));
         race.audio.countdownBeep(true);
         $('start-overlay').classList.add('hidden');
         banner('GO!', 'green');
         race.started = true; race.counting = false;
         race.audio.startMusic();
+        lastPoll = performance.now();
         race.timer = setInterval(tick, 100);
-      }, 500 + 5 * 600 + 400);
+      }, 500 + 5 * 600 + 400));
     };
     $('go').addEventListener('click', begin);
 
     const togglePause = () => {
       if (!race.started) return;
       race.paused = !race.paused;
+      lastPoll = performance.now();
       $('pause').textContent = race.paused ? 'Resume' : 'Pause';
       if (race.paused) { race.audio.stopMusic(); race.audio.engine(0, false, false); banner('PAUSED'); } else race.audio.startMusic();
     };
@@ -574,6 +727,9 @@
     $('nitro').addEventListener('click', () => control('nitro'));
     $('sprint').addEventListener('click', () => control('sprint'));
     $('refuel').addEventListener('click', () => control('refuel'));
+    $('end-race').addEventListener('click', () => {
+      if (window.confirm('End this race? Unfinished racers will be classified DNF.')) control('end');
+    });
 
     const onKey = e => {
       if (e.target.closest && e.target.closest('input, select, textarea')) return;
@@ -588,6 +744,9 @@
     };
     window.addEventListener('keydown', onKey);
     cleanup.push(() => {
+      disposed = true;
+      countdownTimers.forEach(clearTimeout);
+      race.counting = false;
       clearInterval(race.timer);
       window.removeEventListener('keydown', onKey);
       race.audio.shutdown();
@@ -767,7 +926,8 @@
     const lead = c.standings[0];
     const badge = p => `<span class="pb-badge ${p === 1 ? 'p1' : p === 2 ? 'p2' : ''}">${p ? 'P' + p : '-'}</span>`;
     const rounds = c.rounds.length;
-    const latest = c.latest_race;
+    const latest = c.latest_race || { round: 'No races played', track_name: '', results: [] };
+    store.season = c;
     const cols = `52px 150px repeat(${rounds}, 1fr) 96px`;
     return `
 <div class="screen">
@@ -786,6 +946,10 @@
         <div><div class="n">${lead.wins}</div><div class="label">WINS</div></div>
         <div><div class="n">${lead.podiums}</div><div class="label">PODIUMS</div></div>
       </div>
+    </div>
+    <div class="season-actions">
+      <span role="status">${c.status === 'NOT_STARTED' ? 'Championship not started' : c.status === 'COMPLETED' ? 'Championship complete' : `${c.completed_rounds}/${rounds} rounds completed`}</span>
+      <button class="btn-gold" id="season-next">${c.active_race ? 'Resume race' : c.status === 'NOT_STARTED' ? 'Start Championship' : c.status === 'COMPLETED' ? 'New Championship' : 'Plan next round'}</button>
     </div>
     <div class="standings">
       <div class="row-between"><div class="label" style="letter-spacing:2px;">FULL STANDINGS · ${rounds} ROUNDS</div>
@@ -815,6 +979,21 @@
 </div>`;
   }
   function dashboardMount() {
+    app.querySelector('#season-next').addEventListener('click', async () => {
+      try {
+        let season = store.season;
+        if (season.active_race) {
+          store.raceId = season.active_race;
+          location.hash = '#/race'; return;
+        }
+        if (season.status === 'COMPLETED' && !window.confirm('Start a new championship and clear the completed standings?')) return;
+        if (season.status !== 'ACTIVE') season = await api('/api/championship', { action: season.status === 'COMPLETED' ? 'reset' : 'start' });
+        await tracks();
+        store.raceMode = 'championship'; store.trackId = season.next_track;
+        store.blocked = []; store.selectedRoute = null; store.raceId = null; store.explorerMode = 'race';
+        location.hash = '#/explorer';
+      } catch (err) { alert(err.message); }
+    });
     app.querySelectorAll('[data-sort]').forEach(b => b.addEventListener('click', () => { dash.sort = b.dataset.sort; render(); }));
     app.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => { dash.k = Number(b.dataset.k); render(); }));
   }

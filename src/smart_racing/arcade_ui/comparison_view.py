@@ -399,19 +399,9 @@ class AlgorithmComparisonView(ArcadeView):
 
     @staticmethod
     def _heuristic(graph, cost):
-        ratios = (
-            cost(edge)
-            / max(math.hypot(graph.vertices[edge.from_id].x - graph.vertices[edge.to_id].x, graph.vertices[edge.from_id].y - graph.vertices[edge.to_id].y), 1e-9)
-            for edge in graph.edges.values()
-            if edge.distance > 0
-        )
-        minimum_ratio = min(ratios, default=0.0)
+        from smart_racing.services.route_planner import admissible_heuristic
 
-        def heuristic(source, target):
-            first, second = graph.vertices[source], graph.vertices[target]
-            return math.hypot(first.x - second.x, first.y - second.y) * minimum_ratio
-
-        return heuristic
+        return admissible_heuristic(graph, cost)
 
     @staticmethod
     def _trace_steps(trace, explanation):

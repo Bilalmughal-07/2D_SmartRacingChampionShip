@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass
 
 
@@ -52,18 +53,30 @@ def refuel_dp(
     choices: dict[tuple[int, int], tuple[int, int]] = {}
     dp[0][min(capacity, starting_fuel)] = 0.0
     for j, demand in enumerate(demands):
-        for fuel in range(capacity + 1):
-            if dp[j][fuel] == inf:
+        # Positive purchases all have the same fixed stop penalty. A sliding
+        # minimum over previous fuel states therefore evaluates the identical
+        # recurrence in O(C), rather than enumerating up to P buys per state.
+        available = stops[j].get("available", False)
+        window = deque()
+        for after_purchase in range(capacity + 1):
+            previous = after_purchase - 1
+            if available and previous >= 0 and dp[j][previous] != inf:
+                while window and dp[j][window[-1]] > dp[j][previous]:
+                    window.pop()
+                window.append(previous)
+            while window and window[0] < after_purchase - purchase_cap:
+                window.popleft()
+            if after_purchase < demand:
                 continue
-            max_buy = min(capacity - fuel, purchase_cap) if stops[j].get("available", False) else 0
-            for buy in range(max_buy + 1):
-                if fuel + buy < demand:
-                    continue
-                next_fuel = fuel + buy - demand
-                candidate = dp[j][fuel] + (stop_time if buy > 0 else 0.0)
-                if candidate < dp[j + 1][next_fuel]:
-                    dp[j + 1][next_fuel] = candidate
-                    choices[(j + 1, next_fuel)] = (fuel, buy)
+            best, fuel, buy = dp[j][after_purchase], after_purchase, 0
+            if window and dp[j][window[0]] + stop_time < best:
+                fuel = window[0]
+                buy = after_purchase - fuel
+                best = dp[j][fuel] + stop_time
+            if best != inf:
+                next_fuel = after_purchase - demand
+                dp[j + 1][next_fuel] = best
+                choices[(j + 1, next_fuel)] = (fuel, buy)
     best_fuel, best = min(enumerate(dp[-1]), key=lambda pair: pair[1])
     if best == inf:
         return DPResult(inf, [], feasible=False, states=(len(demands) + 1) * (capacity + 1))

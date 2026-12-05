@@ -199,6 +199,7 @@ def test_nitro_booster_expiry_and_cancellation_on_collection():
     engine.tick(1.0)
     racer = engine.racers[1]
     racer.current_vertex, racer.nitro_charges = pickup, 0
+    racer.edge_progress = 0.0  # arrival at the pickup, not travel on the old road
     engine._consume_vertex_actions(racer)
     assert racer.nitro_charges == 1
     engine.tick(3.5)

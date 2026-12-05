@@ -6,7 +6,7 @@ from pathlib import Path
 from smart_racing.model.graph import Edge, Track, Vertex, VertexType
 
 TRACK_DIR = Path(__file__).resolve().parents[1] / "tracks"
-FUEL_DISTANCE_RATIO = 3.0
+FUEL_DISTANCE_RATIO = 2.95
 OBSTACLES_PER_TRACK = 3
 OBSTACLE_PENALTY = 3.0
 
@@ -19,8 +19,8 @@ def _edge(edges, edge_id, source, target, distance, difficulty=2, shortcut=False
             target,
             float(distance),
             float(distance) / 4.0,
-            # Frozen fuel rule: fuelCost = distance / 3 (tuned so every racer
-            # must refuel at least once in a 2-lap race; see docs/game_rules.md).
+            # Retuned after removing mid-edge over-consumption/refuelling;
+            # see docs/game_rules.md for the measured fuel-pressure rule.
             float(distance) / FUEL_DISTANCE_RATIO,
             max(1, min(5, difficulty)),
             is_shortcut=shortcut,

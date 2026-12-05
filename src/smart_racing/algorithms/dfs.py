@@ -55,7 +55,7 @@ def dfs(
             if trace:
                 trace.emit("inspect_edge", {"from": node, "to": neighbor, "stack": [item[0] for item in stack]}, result.counters)
             if neighbor in visited:
-                if neighbor not in finish and parent.get(node) != neighbor:
+                if neighbor not in finish and (parent.get(node) != neighbor or _edge.directed):
                     cycle_edges.append((node, neighbor))
                     if trace:
                         trace.emit("cycle", {"from": node, "to": neighbor}, result.counters)
@@ -78,10 +78,16 @@ def dfs(
             path.reverse()
 
         alternatives: list[list[int]] = []
-        if target is not None:
+        search_states = 0
+        max_search_states = max(1000, max_paths * max_path_length * 10)
+        if target is not None and target in visited:
+            can_finish = _can_reach(graph, target)
 
             def walk(cur: int, current: list[int]) -> None:
-                if len(alternatives) >= max_paths or len(current) > max_path_length:
+                nonlocal search_states
+                search_states += 1
+                if (len(alternatives) >= max_paths or len(current) > max_path_length
+                        or search_states > max_search_states or cur not in can_finish):
                     return
                 if cur == target:
                     alternatives.append(current.copy())
@@ -113,6 +119,8 @@ def dfs(
             "finish": finish,
             "alternative_paths": alternatives,
             "reachable": target is None or target in visited,
+            "alternative_search_states": search_states,
+            "alternative_search_truncated": search_states > max_search_states,
         }
     result.elapsed_ms = timer.elapsed_ms
     return result

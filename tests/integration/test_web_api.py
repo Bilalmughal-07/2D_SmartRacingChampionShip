@@ -41,7 +41,7 @@ def test_astar_and_dijkstra_agree_on_cost(api):
 @pytest.mark.parametrize("track_id,preset,algorithm,blocked", [
     ("circuit_01", "balanced", "dijkstra", [1]),
     ("circuit_02", "economy", "astar", []),
-    ("circuit_03", "safety", "bfs", []),
+    ("circuit_03", "safety", "dijkstra", []),
 ])
 def test_live_race_runs_to_a_fair_finish(api, track_id, preset, algorithm, blocked):
     state = api.start_race(track_id, preset, algorithm, blocked)
@@ -63,6 +63,13 @@ def test_race_controls_use_engine_rules(api):
     assert first["ok"]
     with pytest.raises(APIError):
         api.race_control(state["race_id"], "teleport")
+
+
+def test_bfs_path_that_skips_fuel_stations_cannot_start(api):
+    plan = api.routes("circuit_03", "safety", "bfs")["selected"]
+    assert plan and not plan["resources"]["fuel_feasible"]
+    with pytest.raises(APIError, match="Fuel feasibility"):
+        api.start_race("circuit_03", "safety", "bfs")
 
 
 @pytest.mark.parametrize("algorithm", ["dijkstra", "astar", "bfs", "dfs", "prim", "kruskal", "backtracking",

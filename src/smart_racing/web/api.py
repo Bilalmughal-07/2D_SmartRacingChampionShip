@@ -10,8 +10,11 @@ from __future__ import annotations
 
 import copy
 import itertools
+import json
 import math
 import threading
+from dataclasses import replace
+from pathlib import Path
 from time import perf_counter
 
 from smart_racing.algorithms.astar import astar
@@ -24,11 +27,13 @@ from smart_racing.algorithms.dynamic_programming import knapsack_01
 from smart_racing.algorithms.greedy import greedy_knapsack
 from smart_racing.algorithms.mst import kruskal_mst, prim_mst
 from smart_racing.algorithms.sorting import heap_sort, merge_sort, quick_sort, top_k
+from smart_racing.config import DEFAULT_CONFIG
 from smart_racing.model.events import Event, EventType
 from smart_racing.model.graph import EdgeStatus, Track, VertexType
 from smart_racing.model.race import ChampionshipEntry
 from smart_racing.services.event_scheduler import EventScheduler
 from smart_racing.services.race_engine import RaceEngine
+from smart_racing.services.race_route_validation import validate_planned_route
 from smart_racing.services.route_planner import ALGORITHM_COMPLEXITY, CostModel, RoutePlanner
 from smart_racing.services.scoring import POINTS, championship_key, record_results
 from smart_racing.services.track_generator import generate_track, rejected_example
@@ -139,14 +144,26 @@ def route_payload(report: dict | None, planner: RoutePlanner, algorithm: str) ->
 
 
 class GameAPI:
-    def __init__(self, tracks: list[Track] | None = None):
+    def __init__(self, tracks: list[Track] | None = None, state_path: Path | None = None):
         self.lock = threading.RLock()
         self.tracks: dict[str, Track] = {t.id: t for t in (tracks or load_tracks())}
         self.base_ids = list(self.tracks)
         self.generation: dict[str, dict] = {}
         self.races: dict[str, dict] = {}
         self._race_ids = itertools.count(1)
-        self._championship: dict | None = None
+        self.state_path = Path(state_path) if state_path else None
+        self._championship = self._empty_championship()
+        if self.state_path and self.state_path.exists():
+            try:
+                data = json.loads(self.state_path.read_text(encoding="utf-8"))
+                if data.get("track_ids") == self.base_ids:
+                    data["entries"] = [ChampionshipEntry(**e) for e in data["entries"]]
+                    for race in data["per_race"]:
+                        race["positions"] = {int(k): v for k, v in race["positions"].items()}
+                    data["active_race"] = None  # restart an unfinished round after a server restart
+                    self._championship = data
+            except (OSError, ValueError, TypeError, KeyError):
+                self._championship = self._empty_championship()
 
     # -- helpers -----------------------------------------------------------
     def _track(self, track_id: str | None) -> Track:
@@ -208,11 +225,19 @@ class GameAPI:
                 return planner
 
             planner = planner_for(preset)
-            selected = route_payload(planner.plan_checkpoints(track.start_id, algorithm=algorithm), planner, algorithm)
+            def race_report(current):
+                report = current.plan_checkpoints(track.start_id, algorithm=algorithm, include_resources=False)
+                if report:
+                    report["resources"] = current.resource_plan(
+                        report["path"], continuation_paths=[report["path"]] * (track.laps - 1)
+                    )
+                return route_payload(report, current, algorithm)
+
+            selected = race_report(planner)
             presets = {}
             for name in CostModel.PRESETS:
                 other = planner_for(name)
-                presets[name] = route_payload(other.plan_checkpoints(track.start_id, algorithm=algorithm), other, algorithm)
+                presets[name] = race_report(other)
             alternative = next(
                 (r for name, r in presets.items() if name != preset and r and selected and r["path"] != selected["path"]),
                 None,
@@ -223,19 +248,104 @@ class GameAPI:
                 "reachable": selected is not None,
             }
 
-    # -- races (Racing screen) -------------------------------------------------------
-    def start_race(self, track_id=None, preset=None, algorithm=None, blocked=(), events=True) -> dict:
+    # -- free exploration (single source → destination, no checkpoints) ----------------
+    def free_route(self, track_id=None, source=None, destination=None, preset=None, algorithm=None, blocked=()) -> dict:
         with self.lock:
             track = self._track(track_id)
             preset, algorithm = self._preset(preset), self._algorithm(algorithm)
-            plan = self.routes(track.id, preset, algorithm, blocked)["selected"]
+            blocked = [int(b) for b in blocked]
+            src = int(source) if source is not None else track.start_id
+            dst = int(destination) if destination is not None else track.finish_id
+            if src not in {v.id for v in track.vertices}:
+                raise APIError(f"source vertex {src} not on this circuit")
+            if dst not in {v.id for v in track.vertices}:
+                raise APIError(f"destination vertex {dst} not on this circuit")
+
+            def planner_for(name):
+                planner = RoutePlanner(track, name)
+                for edge_id in blocked:
+                    if edge_id in planner.graph.edges:
+                        planner.graph.set_edge_status(edge_id, EdgeStatus.BLOCKED)
+                return planner
+
+            planner = planner_for(preset)
+            selected = route_payload(
+                planner.plan_route(src, dst, algorithm=algorithm, checkpoint_aware=False),
+                planner, algorithm,
+            )
+            presets = {}
+            for name in CostModel.PRESETS:
+                other = planner_for(name)
+                presets[name] = route_payload(
+                    other.plan_route(src, dst, algorithm=algorithm, checkpoint_aware=False),
+                    other, algorithm,
+                )
+            return {
+                "track": track.id, "preset": preset, "algorithm": ALGORITHMS[algorithm],
+                "blocked": blocked, "source": src, "destination": dst,
+                "selected": selected, "presets": presets,
+                "reachable": selected is not None,
+            }
+
+    # -- races (Racing screen) -------------------------------------------------------
+    def start_race(self, track_id=None, preset=None, algorithm=None, blocked=(), events=True,
+                   *, player_path=None, source=None, destination=None, checkpoint_aware=True,
+                   laps=None, race_mode="quick") -> dict:
+        with self.lock:
+            track = self._track(track_id)
+            preset, algorithm = self._preset(preset), self._algorithm(algorithm)
+            if race_mode not in {"quick", "championship"}:
+                raise APIError("race_mode must be quick or championship")
+            if race_mode == "championship":
+                season = self._championship
+                index = len(season["per_race"])
+                if season["status"] != "ACTIVE" or index >= len(self.base_ids):
+                    raise APIError("Start a championship before planning an official race")
+                if track.id != self.base_ids[index] or not checkpoint_aware:
+                    raise APIError("Championship must follow the scheduled circuit and all checkpoints")
+                if season.get("active_race"):
+                    raise APIError("The current championship round is already running")
+            source = track.start_id if source is None else int(source)
+            destination = track.finish_id if destination is None else int(destination)
+            laps = int(laps if laps is not None else track.laps) if checkpoint_aware else 1
+            if laps not in (1, 2, 3, 5):
+                raise APIError("laps must be 1, 2, 3 or 5")
+            planner = RoutePlanner(track, preset)
+            for edge_id in blocked:
+                if int(edge_id) not in planner.graph.edges:
+                    raise APIError(f"unknown blocked road {edge_id}")
+                planner.graph.set_edge_status(int(edge_id), EdgeStatus.BLOCKED)
+            if source not in planner.graph.vertices or destination not in planner.graph.vertices:
+                raise APIError("Route source/destination is not on this circuit")
+            if player_path is not None:
+                path = [int(v) for v in player_path]
+                if any(v not in planner.graph.vertices for v in path):
+                    raise APIError("Route path contains a vertex outside the circuit")
+                plan = {"path": path, "metrics": planner.path_metrics(path), "resources": {}}
+            else:
+                plan = planner.plan_route(source, destination, algorithm, bool(checkpoint_aware))
+            if plan:
+                plan["resources"] = planner.resource_plan(plan["path"], continuation_paths=[plan["path"]] * (laps - 1))
+            validation = validate_planned_route(
+                track, planner.graph, plan, route_revision=0, graph_revision=0,
+                source_id=source, destination_id=destination, resource_accepted=True,
+                checkpoint_aware=bool(checkpoint_aware),
+            )
+            if not validation["valid"]:
+                raise APIError("Race blocked: " + " ".join(validation["errors"]))
             config = {
                 "preset": preset, "strategy": preset, "algorithm": ALGORITHMS[algorithm],
-                "player_path": plan["path"] if plan else [], "blocked_edges": [int(b) for b in blocked],
+                "player_path": plan["path"], "blocked_edges": [int(b) for b in blocked],
+                "source": source, "destination": destination, "checkpoint_aware": bool(checkpoint_aware),
+                "race_mode": race_mode,
             }
-            engine = RaceEngine(copy.deepcopy(track), route_config=config, events_enabled=bool(events))
+            engine = RaceEngine(copy.deepcopy(track), config=replace(DEFAULT_CONFIG, laps=laps),
+                                route_config=config, events_enabled=bool(events))
             race_id = f"race-{next(self._race_ids)}"
             self.races[race_id] = {"engine": engine, "preset": preset, "algorithm": ALGORITHMS[algorithm]}
+            if race_mode == "championship":
+                self._championship["active_race"] = race_id
+                self._save_championship()
             return self.race_state(race_id, 0)
 
     def race_state(self, race_id: str, advance: float = 0.0) -> dict:
@@ -249,6 +359,8 @@ class GameAPI:
                 if engine.state.finished:
                     break
                 engine.tick()
+            if engine.state.finished and engine.route_config.get("race_mode") == "championship":
+                self._record_championship_result(race_id, engine)
             return self._race_payload(race_id, session)
 
     def race_control(self, race_id: str, action: str, value=None) -> dict:
@@ -265,8 +377,11 @@ class GameAPI:
             elif action == "throttle":
                 engine.set_player_input(float(value if value is not None else 1.0), 0.0)
                 ok = True
+            elif action == "end":
+                engine.end_race("dnf_player_ended_race")
+                ok = True
             else:
-                raise APIError("action must be nitro, sprint, refuel or throttle")
+                raise APIError("action must be nitro, sprint, refuel, throttle or end")
             return {"ok": bool(ok), **self.race_state(race_id, 0)}
 
     def _racer_xy(self, engine: RaceEngine, racer) -> tuple[float, float]:
@@ -349,6 +464,7 @@ class GameAPI:
         events = [self._event_text(engine, line) for line in engine.state.event_log[-6:]]
         payload = {
             "race_id": race_id, "track": track.id, "track_name": track.name,
+            "mode": engine.route_config.get("race_mode", "quick"),
             "preset": session["preset"], "algorithm": session["algorithm"],
             "elapsed": _r(engine.state.elapsed, 1), "finished": engine.state.finished,
             "laps": laps, "checkpoints": n_cp, "max_fuel": engine.config.max_fuel, "max_nitro": engine.config.max_nitro,
@@ -378,8 +494,6 @@ class GameAPI:
             sorters = {"merge": merge_sort, "quick": quick_sort, "heap": heap_sort}
             if sort not in sorters:
                 raise APIError("sort must be merge, quick or heap")
-            if self._championship is None or refresh:
-                self._championship = self._run_championship()
             data = self._championship
             entries = [copy.copy(e) for e in data["entries"]]
             timings = {}
@@ -401,13 +515,16 @@ class GameAPI:
                     "points": entry.total_points, "wins": entry.wins,
                     "podiums": sum(1 for race in per_race if race["positions"].get(entry.racer_id, 99) <= 3),
                     "sum_positions": entry.sum_of_finish_positions, "best_lap": _r(entry.best_fastest_lap, 2),
-                    "races": [race["positions"].get(entry.racer_id) for race in per_race],
+                    "races": [per_race[i]["positions"].get(entry.racer_id) if i < len(per_race) else None for i in range(len(self.base_ids))],
                 })
             all_laps = [(e.best_fastest_lap, e.name) for e in entries if e.best_fastest_lap is not None]
             fastest = min(all_laps) if all_laps else (None, None)
             most_wins = max(entries, key=lambda e: (e.wins, -e.racer_id))
             return {
-                "season": "3-circuit championship", "rounds": [race["track_name"] for race in per_race],
+                "season": "3-circuit championship", "rounds": [self.tracks[t].name for t in self.base_ids],
+                "status": data["status"], "completed_rounds": len(per_race),
+                "next_track": self.base_ids[len(per_race)] if len(per_race) < len(self.base_ids) else None,
+                "active_race": data.get("active_race"),
                 "sort": sort, "standings": standings,
                 "top_k": {"k": k, "racer_ids": [e.racer_id for e in leaders], "names": [e.name for e in leaders]},
                 "sort_check": {"orders": orders, "all_agree": len({tuple(v) for v in orders.values()}) == 1,
@@ -424,28 +541,49 @@ class GameAPI:
                 "tie_break": ["Most wins", "Lowest sum of finishing positions", "Best fastest lap", "Lower racer ID"],
             }
 
-    def _run_championship(self) -> dict:
-        entries = {i: ChampionshipEntry(i, name) for i, name in RACER_NAMES.items()}
-        per_race = []
-        events_fired = 0
-        for index, track_id in enumerate(self.base_ids, 1):
-            track = self.tracks[track_id]
-            engine = RaceEngine(copy.deepcopy(track), route_config={"race_id": f"R{index}"})
-            results = engine.run()
-            record_results(entries, results)
-            events_fired += sum(1 for line in engine.state.event_log if "ignored" not in line and "DNF" not in line)
-            winner_time = next((r.finish_time for r in results if r.finish_position == 1), None)
-            per_race.append({
-                "round": f"R{index}", "track": track.id, "track_name": track.name,
-                "positions": {r.racer_id: r.finish_position for r in results},
-                "results": [
-                    {"position": r.finish_position, "racer": RACER_NAMES[r.racer_id], "racer_id": r.racer_id,
-                     "time": _r(r.finish_time, 1), "gap": None if r.finish_position == 1 or r.finish_time is None or winner_time is None else _r(r.finish_time - winner_time, 1),
-                     "points": r.points_awarded, "dnf": r.dnf}
-                    for r in results
-                ],
-            })
-        return {"entries": list(entries.values()), "per_race": per_race, "events_fired": events_fired}
+    def _empty_championship(self):
+        return {"entries": [ChampionshipEntry(i, name) for i, name in RACER_NAMES.items()],
+                "per_race": [], "events_fired": 0, "status": "NOT_STARTED",
+                "active_race": None, "track_ids": list(self.base_ids)}
+
+    def _save_championship(self):
+        if self.state_path:
+            self.state_path.parent.mkdir(parents=True, exist_ok=True)
+            payload = {**self._championship, "entries": [e.__dict__ for e in self._championship["entries"]]}
+            temporary = self.state_path.with_suffix(".tmp")
+            temporary.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+            temporary.replace(self.state_path)
+
+    def start_championship(self, reset=False):
+        with self.lock:
+            if reset or self._championship["status"] == "NOT_STARTED":
+                self._championship = self._empty_championship()
+                self._championship["status"] = "ACTIVE"
+                self._save_championship()
+            return self.championship()
+
+    def _record_championship_result(self, race_id, engine):
+        season = self._championship
+        if season.get("active_race") != race_id:
+            return
+        results = engine.results()
+        entries = {e.racer_id: e for e in season["entries"]}
+        record_results(entries, results)
+        index = len(season["per_race"]) + 1
+        winner_time = next((r.finish_time for r in results if r.finish_position == 1), None)
+        season["per_race"].append({
+            "round": f"R{index}", "track": engine.track.id, "track_name": engine.track.name,
+            "race_id": race_id, "positions": {r.racer_id: r.finish_position for r in results},
+            "results": [{"position": r.finish_position, "racer": RACER_NAMES[r.racer_id],
+                         "racer_id": r.racer_id, "time": _r(r.finish_time, 1),
+                         "gap": _r(r.finish_time - winner_time, 1) if winner_time is not None and r.finish_time is not None else None,
+                         "points": r.points_awarded, "dnf": r.dnf} for r in results],
+        })
+        season["events_fired"] += len(engine.state.event_log)
+        season["active_race"] = None
+        if index >= len(self.base_ids):
+            season["status"] = "COMPLETED"
+        self._save_championship()
 
     # -- Algorithm Lab ---------------------------------------------------------------
     def lab_trace(self, algorithm: str, track_id=None, source=None, target=None, preset=None) -> dict:
@@ -495,17 +633,10 @@ class GameAPI:
         if name == "dijkstra":
             result = dijkstra(graph, source, target, edge_cost=cost, trace=trace)
         else:
-            min_ratio = min(
-                (cost(e) / max(math.hypot(graph.vertices[e.from_id].x - graph.vertices[e.to_id].x,
-                                          graph.vertices[e.from_id].y - graph.vertices[e.to_id].y), 1e-9)
-                 for e in graph.edges.values() if e.distance > 0),
-                default=0.0,
-            )
+            from smart_racing.services.route_planner import admissible_heuristic
 
-            def h(a, b):
-                return math.hypot(graph.vertices[a].x - graph.vertices[b].x, graph.vertices[a].y - graph.vertices[b].y) * min_ratio
-
-            result = astar(graph, source, target, edge_cost=cost, heuristic=h, trace=trace)
+            result = astar(graph, source, target, edge_cost=cost,
+                           heuristic=admissible_heuristic(graph, cost), trace=trace)
         L = lambda v: self._label(track, v)  # noqa: E731
         dist = {source: 0.0}
         visited: list[int] = []

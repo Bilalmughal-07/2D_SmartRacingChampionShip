@@ -56,7 +56,7 @@ class ChampionshipDashboardView(ArcadeView):
         self.add_button("HEAP SORT", 412, nav_y, 132, 38, lambda: self.set_sort("heap"), CYAN if self.sort_method == "heap" else NAVY, NAVY if self.sort_method == "heap" else WHITE, CYAN)
         self.add_button("TOP 3", 554, nav_y, 98, 38, lambda: self.set_top_k(3), PURPLE if self.top_k == 3 else NAVY, WHITE, PURPLE)
         self.add_button("TOP 4", 662, nav_y, 98, 38, lambda: self.set_top_k(4), PURPLE if self.top_k == 4 else NAVY, WHITE, PURPLE)
-        start_label = "START CHAMPIONSHIP" if not self.session.championship_in_progress else "CONTINUE SEASON"
+        start_label = "START SEASON" if not self.session.championship_in_progress else "CONTINUE SEASON"
         self.add_button(start_label, 24, 42, 220, 38, self.start_championship if not self.session.championship_in_progress else self.next_race, EMERALD, NAVY, EMERALD)
         self.add_button("NEXT ROUND", 256, 42, 140, 38, self.next_race, CYAN, NAVY, CYAN)
         self.add_button("RESET", 406, 42, 100, 38, self.request_reset, (84, 27, 39) if self.confirm_reset else NAVY, WHITE, CORAL)
@@ -193,6 +193,8 @@ class ChampionshipDashboardView(ArcadeView):
             _text(f"{index + 1:02d}    {entry.name:<16} {entry.total_points:>4}     {entry.wins:>2}       {entry.sum_of_finish_positions:>2}       {best}", width * 0.41 + 22, y, 12, CYAN if highlight else WHITE, bold=highlight)
         _text(f"TOP-{self.top_k}", width * 0.41 + 22, bottom + 90, 12, PURPLE, bold=True)
         _text("  ".join(f"{index + 1}. {entry.name}" for index, entry in enumerate(leaders)), width * 0.41 + 22, bottom + 68, 12, WHITE)
-        upcoming = self.session.selected_track.name if self.session.mode == "championship" and self.session.championship_index < len(self.session.tracks) else "Championship complete"
+        upcoming = ("Start a season" if self.session.championship_status == "NOT_STARTED" else
+                    self.session.tracks[self.session.championship_index].name
+                    if self.session.championship_index < len(self.session.tracks) else "Championship complete")
         _text(f"NEXT  {upcoming}", width * 0.41 + 22, bottom + 36, 11, EMERALD if upcoming != "Championship complete" else AMBER)
         _text(self.status, left + 22, 10, 10, MUTED, width=width - 52)
